@@ -8,7 +8,7 @@ Universal AI agent skill for producing **HD `1080×1920` 30fps vertical clips** 
 - **Universal Clipping + Grill-Me Intake:** Works for any creator, personal channel, client, or agency. Starts every batch with a quick multiple-choice intake (source, watermark: none/local/Drive/Discord, hook style, voiceover, SFX, visual pop-ups).
 - **Motion Klip Auto-Context:** Mentioning Motion Klip automatically triggers Windows UIA Discord Desktop inspection to verify up-to-date campaign rules, official watermark PNG, allowed source channels, and mandatory hashtag order.
 - **7 Proven TikTok FYP Layouts:** `01_story_card`, `02_letterbox`, `03_split_game_cam`, `04_header_band`, `05_native_tiktok`, `06_classic_meme`, `07_deadpan_quote` (using native `TikTokSans-VF` & `Anton` fonts inside verified Safe Zones).
-- **Spoiler-Free Moving B-Roll Hooks + TikTok Female Voice (`id_001`):** Muted greyscale B-roll from a non-spoiler timestamp during 1:1 synced hook voiceover, snapping cleanly into full-color unbroken scenes.
+- **Spoiler-Free Moving B-Roll Hooks + TikTok Voiceover (`id_001` / `en_us_001`):** Muted greyscale B-roll from a non-spoiler timestamp during 1:1 synced hook voiceover, snapping cleanly into full-color unbroken scenes.
 - **Visual Pop-ups & Meme Cutaways:** Supports timed `card` or `cutaway` image overlays (`popups` in config) so the agent can search reference photos or generate comedic visual gags to clarify or heighten jokes.
 - **Strict HD Output & Mandatory QC:** Enforces `>= 1080p` sources, Lanczos scaling, subtle upscale sharpening, H.264 High@4.2 `CRF 17`, plus automated `ffprobe` + `volumedetect` + 3-column visual contact sheet QC.
 - **Token-Efficient Chat Mode:** Keeps chat responses concise and action-first without compromising render or editorial quality.
@@ -22,7 +22,7 @@ Universal AI agent skill for producing **HD `1080×1920` 30fps vertical clips** 
 ## Installation
 
 ### Antigravity / Global Skills
-Clone into your global skills directory (or symlink/junction):
+Clone into your global skills directory (or link via symlink/junction):
 ```bash
 git clone https://github.com/stdrouuu/skills-motio.git ~/.gemini/config/skills/motio
 pip install -r ~/.gemini/config/skills/motio/requirements.txt
@@ -35,17 +35,17 @@ npx skills add stdrouuu/skills-motio
 
 ## Quick Usage
 Invoke `/motio` in your AI coding agent:
-- `/motio clip 5 momen lucu dari VOD ini: https://www.youtube.com/watch?v=...`
-- `/motio cek campaign Motion Klip terbaru di Discord yang potensial & buatkan 5 clip`
+- `/motio clip 5 funny moments from this VOD: https://www.youtube.com/watch?v=...`
+- `/motio audit active Motion Klip campaigns in Discord and produce 5 clips`
 
 Or run the bundled helper scripts directly:
 ```bash
-# 1. Download & parse YouTube Indonesian VTT transcript
-python scripts/vtt_to_subs.py download --url "https://www.youtube.com/watch?v=VIDEO_ID" --out-dir ./work
-python scripts/vtt_to_subs.py parse --vtt ./work/VIDEO_ID.id.vtt --out-txt ./work/transcript.txt
+# 1. Download & parse YouTube VTT transcript
+python scripts/vtt_to_subs.py download --url "https://www.youtube.com/watch?v=VIDEO_ID" --out-dir ./work --lang en
+python scripts/vtt_to_subs.py parse --vtt ./work/VIDEO_ID.en.vtt --out-txt ./work/transcript.txt
 
-# 2. Generate genuine TikTok Indonesian female voiceover (id_001)
-python scripts/tiktok_tts.py --text "Teks hook persis sama layar!" --out ./work/clip1_hook.mp3
+# 2. Generate genuine TikTok TTS voiceover (e.g. en_us_001 or id_001)
+python scripts/tiktok_tts.py --text "Exact 1:1 hook text matching the screen!" --voice en_us_001 --out ./work/clip1_hook.mp3
 
 # 3. Render HD 1080x1920 batch from JSON config (see examples/batch_config.example.json)
 python scripts/render_clip.py --config ./examples/batch_config.example.json
@@ -59,7 +59,7 @@ python scripts/qc_clips.py --dir ./final-videos --out-sheet ./work/qc_contact_sh
 skills-motio/
 ├── SKILL.md                           # Main agent skill instructions (/motio)
 ├── scripts/
-│   ├── tiktok_tts.py                  # TikTok TTS generator (id_001)
+│   ├── tiktok_tts.py                  # TikTok TTS generator (en_us_001 / id_001)
 │   ├── vtt_to_subs.py                 # YouTube VTT downloader & phrase parser
 │   ├── render_clip.py                 # HD CRF 17 7-style FFmpeg + Pillow renderer
 │   └── qc_clips.py                    # Bitrate, audio loudness & visual QC sheet
@@ -69,7 +69,7 @@ skills-motio/
 ├── resources/
 │   ├── fonts/                         # TikTokSans-VF.ttf, Anton-Regular.ttf
 │   ├── sfx/                           # 21 curated meme SFX (incl. get_out.mp3)
-│   └── visual/                        # master-board-7-styles.png, peta-zona-aman.png
+│   └── visual/                        # master-board-7-styles.png, safe-zone-map.png
 ├── examples/
 │   └── batch_config.example.json      # Example batch render config with popups
 ├── requirements.txt

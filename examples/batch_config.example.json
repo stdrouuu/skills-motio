@@ -10,14 +10,14 @@
     {
       "id": "clip1",
       "raw": "./raw_clips/clip1_raw.mp4",
-      "out_name": "01-contoh-clip-universal.mp4",
+      "out_name": "01-universal-clip-example.mp4",
       "style": "04_header_band",
       "broll_start": 2.0,
       "scene": [12.0, 38.5],
       "hook_lines": [
-        "Lagi live santai,",
-        "tiba-tiba chat nanya",
-        "menang Marquez atau Doom?!"
+        "Just chilling on stream,",
+        "when chat suddenly asks:",
+        "Marquez or Doctor Doom?!"
       ],
       "hook_mp3": "./work/clip1_hook.mp3",
       "hook_speed": 1.2,

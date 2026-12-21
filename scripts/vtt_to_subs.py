@@ -130,10 +130,10 @@ def main():
     ap = argparse.ArgumentParser(description="YouTube VTT downloader & TikTok subtitle parser.")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    p_dl = sub.add_parser("download", help="Download Indonesian auto-VTT via yt-dlp.")
+    p_dl = sub.add_parser("download", help="Download YouTube auto-subtitles (.vtt) via yt-dlp.")
     p_dl.add_argument("--url", required=True)
     p_dl.add_argument("--out-dir", required=True)
-    p_dl.add_argument("--lang", default="id")
+    p_dl.add_argument("--lang", default="en", help="Subtitle language code (e.g. en, id).")
 
     p_pa = sub.add_parser("parse", help="Parse VTT to readable transcript and/or phrase JSON.")
     p_pa.add_argument("--vtt", required=True)

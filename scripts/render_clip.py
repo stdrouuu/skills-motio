@@ -35,10 +35,10 @@ RED = (214, 36, 36)
 INK = (17, 17, 19)
 
 DEFAULT_HIGHLIGHTS = {
-    "100", "juta", "bintang", "deal", "bim", "salabim", "keblokir", "balikin",
-    "turki", "malaysia", "gaji", "buta", "upin", "ipin", "scam", "asli",
-    "grand", "master", "dark", "system", "hp", "kalah", "menang", "epic",
-    "mythic", "legend", "gila", "parah", "bocor", "sumpah", "cuan", "gratis",
+    "million", "billion", "deal", "crazy", "insane", "scam", "real", "fake",
+    "win", "lose", "banned", "blocked", "free", "legend", "mythic", "epic",
+    "100", "juta", "bintang", "keblokir", "balikin", "asli", "kalah", "menang",
+    "gila", "parah", "bocor", "sumpah", "cuan", "gratis",
 }
 
 

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-Generate genuine TikTok TTS audio (default: Indonesian female voice `id_001`).
+Generate genuine TikTok TTS audio (e.g. `en_us_001` English female or `id_001` Indonesian female).
 
 Usage:
-  python tiktok_tts.py --text "Lagi live di Malaysia, tiba-tiba ada fans Malaysia nyamperin Rinee!" --out hook.mp3
-  python tiktok_tts.py --text "Halo guys!" --voice id_001 --out hook.mp3
+  python tiktok_tts.py --text "Just chilling on stream when chat suddenly asks this!" --voice en_us_001 --out hook.mp3
+  python tiktok_tts.py --text "Wait until the end!" --voice id_001 --out hook.mp3
 """
 import argparse
 import base64

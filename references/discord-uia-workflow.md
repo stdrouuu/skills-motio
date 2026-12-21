@@ -1,8 +1,8 @@
 # Discord Desktop Inspection Workflow (Windows UIA — Zero Focus Stealing)
 
-Gunakan PowerShell `UIAutomationClient` langsung untuk membaca server **Motion Klip** di Discord Desktop milik user (jauh lebih cepat dan stabil daripada computer-use GUI, tanpa mengambil alih mouse/keyboard user).
+Use native Windows PowerShell `UIAutomationClient` to inspect the user's open **Discord Desktop** (`Motion Klip` server) directly. It is significantly faster and more reliable than GUI automation and never steals mouse/keyboard focus.
 
-## 1. Daftar Kategori & Channel Campaign di Discord
+## 1. List Campaign Categories & Rule Channels
 ```powershell
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $root = [System.Windows.Automation.AutomationElement]::RootElement
@@ -10,7 +10,7 @@ $disc = $root.FindFirst(
     [System.Windows.Automation.TreeScope]::Children,
     (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, "Discord"))
 )
-# Jika judul window berubah sesuai channel aktif, cari berdasarkan substring "Discord":
+# Fallback when Discord window title reflects the active channel:
 if (-not $disc) {
     $all = $root.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)
     $disc = $all | Where-Object { $_.Current.Name -like "*Discord*" } | Select-Object -First 1
@@ -20,17 +20,17 @@ $items | Where-Object { $_.Current.Name -match "bahan-dan-rules|pengumuman|campa
     Select-Object -ExpandProperty Current | Select-Object Name, ControlType -Unique
 ```
 
-## 2. Membuka Channel Rules & Membaca Pesan Lengkap
-1. Temukan `AutomationElement` channel `#📖┃<campaign>-bahan-dan-rules` lalu panggil `InvokePattern` atau `SelectionItemPattern` untuk membukanya.
-2. Baca semua `Text` / `Document` / `Hyperlink` di dalam pane pesan (`Messages in ...`) untuk mengekstrak:
-   - **Link Watermark PNG resmi** (Google Drive / Discord CDN — download langsung dan verifikasi secara visual dengan `read_file`).
-   - **Channel sumber resmi yang diizinkan** (mis. pure live stream saja vs boleh video lain).
-   - **Platform wajib** (TikTok only vs IG/YT Shorts).
-   - **Urutan Hashtag wajib** (jangan pernah ubah urutan hashtag wajib!).
-   - **Server Tag Discord / syarat akun / minimal views & CPM / maksimal views per video / format bukti claim**.
-3. Jika ada link website resmi (`https://motionklip.com/#campaign`), delegasikan pengecekan sisa budget & status kuota campaign ke subagent `browser` bila dibutuhkan.
+## 2. Open Rules Channel & Extract Exact Requirements
+1. Locate the `AutomationElement` for `#📖┃<campaign>-bahan-dan-rules` and trigger `InvokePattern` or `SelectionItemPattern` to open it.
+2. Read all `Text` / `Document` / `Hyperlink` elements inside the message pane (`Messages in ...`) and extract:
+   - **Official Watermark PNG link** (Google Drive or Discord CDN — download and visually verify with `read_file`).
+   - **Allowed source channels** (e.g., pure livestream VODs only vs external videos).
+   - **Required platforms** (TikTok only vs IG Reels / YT Shorts).
+   - **Mandatory hashtag order** (preserve exact order!).
+   - **Discord Server Tag, minimum views, CPM, max views per video, and claim proof format.**
+3. If live quota/budget status is needed, delegate checking `https://motionklip.com/#campaign` to the `browser` subagent.
 
-## 3. Kriteria Memilih Campaign Potensial ("Rame tapi Kuota Masih Aman")
-- Cek rasio **CPM & min views** (cari min views rendah + CPM kompetitif agar cepat cair).
-- Cek **keaktifan channel pengumuman/diskusi** dan **sisa budget di dashboard** — hindari campaign yang budget-nya hampir habis atau terlalu padat clipper kecuali kontennya sangat segar (VOD < 48 jam).
-- Selalu verifikasi bahwa bahan sumber masih aktif live / baru saja upload VOD.
+## 3. Campaign Selection Heuristic ("High Potential, Healthy Quota")
+- Compare **CPM vs minimum views threshold** (lower min views + strong CPM pays out faster).
+- Check **channel activity** and **remaining campaign budget** — avoid near-exhausted or hyper-saturated campaigns unless fresh VODs (`< 48h`) just dropped.
+- Confirm the source creator is actively streaming or recently uploaded VODs.
