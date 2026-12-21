@@ -1,0 +1,80 @@
+# `/motio` — Universal HD Vertical Clipping Agent Skill
+
+Universal AI agent skill for producing **HD `1080×1920` 30fps vertical clips** (TikTok, Reels, YouTube Shorts) from any VOD, livestream, podcast, or video — with built-in **Motion Klip** Discord campaign auto-detection.
+
+![7 Base Vertical Styles](./resources/visual/master-board-7-styles.png)
+
+## Features
+- **Universal Clipping + Grill-Me Intake:** Works for any creator, personal channel, client, or agency. Starts every batch with a quick multiple-choice intake (source, watermark: none/local/Drive/Discord, hook style, voiceover, SFX, visual pop-ups).
+- **Motion Klip Auto-Context:** Mentioning Motion Klip automatically triggers Windows UIA Discord Desktop inspection to verify up-to-date campaign rules, official watermark PNG, allowed source channels, and mandatory hashtag order.
+- **7 Proven TikTok FYP Layouts:** `01_story_card`, `02_letterbox`, `03_split_game_cam`, `04_header_band`, `05_native_tiktok`, `06_classic_meme`, `07_deadpan_quote` (using native `TikTokSans-VF` & `Anton` fonts inside verified Safe Zones).
+- **Spoiler-Free Moving B-Roll Hooks + TikTok Female Voice (`id_001`):** Muted greyscale B-roll from a non-spoiler timestamp during 1:1 synced hook voiceover, snapping cleanly into full-color unbroken scenes.
+- **Visual Pop-ups & Meme Cutaways:** Supports timed `card` or `cutaway` image overlays (`popups` in config) so the agent can search reference photos or generate comedic visual gags to clarify or heighten jokes.
+- **Strict HD Output & Mandatory QC:** Enforces `>= 1080p` sources, Lanczos scaling, subtle upscale sharpening, H.264 High@4.2 `CRF 17`, plus automated `ffprobe` + `volumedetect` + 3-column visual contact sheet QC.
+- **Token-Efficient Chat Mode:** Keeps chat responses concise and action-first without compromising render or editorial quality.
+
+## Prerequisites
+- **Python 3.10+** (`pip install -r requirements.txt`)
+- **`ffmpeg`** & **`ffprobe`** on `PATH`
+- **`yt-dlp`** on `PATH`
+- *(Optional, Windows)* Discord Desktop for Motion Klip campaign rules audit
+
+## Installation
+
+### Antigravity / Global Skills
+Clone into your global skills directory (or symlink/junction):
+```bash
+git clone https://github.com/stdrouuu/skills-motio.git ~/.gemini/config/skills/motio
+pip install -r ~/.gemini/config/skills/motio/requirements.txt
+```
+
+### `skills` CLI (Codex / Claude Code / Agent Skills)
+```bash
+npx skills add stdrouuu/skills-motio
+```
+
+## Quick Usage
+Invoke `/motio` in your AI coding agent:
+- `/motio clip 5 momen lucu dari VOD ini: https://www.youtube.com/watch?v=...`
+- `/motio cek campaign Motion Klip terbaru di Discord yang potensial & buatkan 5 clip`
+
+Or run the bundled helper scripts directly:
+```bash
+# 1. Download & parse YouTube Indonesian VTT transcript
+python scripts/vtt_to_subs.py download --url "https://www.youtube.com/watch?v=VIDEO_ID" --out-dir ./work
+python scripts/vtt_to_subs.py parse --vtt ./work/VIDEO_ID.id.vtt --out-txt ./work/transcript.txt
+
+# 2. Generate genuine TikTok Indonesian female voiceover (id_001)
+python scripts/tiktok_tts.py --text "Teks hook persis sama layar!" --out ./work/clip1_hook.mp3
+
+# 3. Render HD 1080x1920 batch from JSON config (see examples/batch_config.example.json)
+python scripts/render_clip.py --config ./examples/batch_config.example.json
+
+# 4. Run HD visual + audio QC
+python scripts/qc_clips.py --dir ./final-videos --out-sheet ./work/qc_contact_sheet.png
+```
+
+## Repository Structure
+```text
+skills-motio/
+├── SKILL.md                           # Main agent skill instructions (/motio)
+├── scripts/
+│   ├── tiktok_tts.py                  # TikTok TTS generator (id_001)
+│   ├── vtt_to_subs.py                 # YouTube VTT downloader & phrase parser
+│   ├── render_clip.py                 # HD CRF 17 7-style FFmpeg + Pillow renderer
+│   └── qc_clips.py                    # Bitrate, audio loudness & visual QC sheet
+├── references/
+│   ├── 7-styles-guide.md              # 7 layout specs, Safe Zone & pop-up specs
+│   └── discord-uia-workflow.md        # Windows UIA Discord Desktop audit guide
+├── resources/
+│   ├── fonts/                         # TikTokSans-VF.ttf, Anton-Regular.ttf
+│   ├── sfx/                           # 21 curated meme SFX (incl. get_out.mp3)
+│   └── visual/                        # master-board-7-styles.png, peta-zona-aman.png
+├── examples/
+│   └── batch_config.example.json      # Example batch render config with popups
+├── requirements.txt
+└── LICENSE
+```
+
+## License
+MIT © [stdrouuu](https://github.com/stdrouuu)

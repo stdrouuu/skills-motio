@@ -1,0 +1,741 @@
+#!/usr/bin/env python3
+"""
+Universal HD 1080x1920 30fps Vertical Clip Renderer for /motio (all 7 base styles).
+
+Key features:
+  - Strict HD output: Lanczos scaling, subtle unsharp on cropped panes, libx264 High@4.2 CRF 17.
+  - Universal watermark: optional (omit or null for non-campaign clips, or pass verified campaign WM PNG).
+  - Flexible hook mode: "broll" (silent greyscale moving B-roll), "freeze" (greyscale frame 0), or "none".
+  - Optional genuine TikTok TTS voiceover (exact 1:1 with on-screen hook).
+  - Timed visual pop-ups / meme cutaways ("popups"):
+      - mode "card": floating rounded HD picture-in-picture card with crisp border & shadow
+      - mode "cutaway": full-frame visual gag overlay inside the video area
+      - optional per-popup SFX (e.g. "pop.mp3")
+  - Optional 1 subtle mid-clip SFX + optional abrupt "GET OU—" meme outro.
+
+Usage:
+  python render_clip.py --config batch_config.json
+"""
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
+
+SKILL_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FONT_TT = os.path.join(SKILL_ROOT, "resources", "fonts", "TikTokSans-VF.ttf")
+FONT_ANTON = os.path.join(SKILL_ROOT, "resources", "fonts", "Anton-Regular.ttf")
+DEFAULT_SFX_DIR = os.path.join(SKILL_ROOT, "resources", "sfx")
+
+W, H = 1080, 1920
+YELLOW = (255, 212, 0)
+RED = (214, 36, 36)
+INK = (17, 17, 19)
+
+DEFAULT_HIGHLIGHTS = {
+    "100", "juta", "bintang", "deal", "bim", "salabim", "keblokir", "balikin",
+    "turki", "malaysia", "gaji", "buta", "upin", "ipin", "scam", "asli",
+    "grand", "master", "dark", "system", "hp", "kalah", "menang", "epic",
+    "mythic", "legend", "gila", "parah", "bocor", "sumpah", "cuan", "gratis",
+}
+
+
+def tt(size: int, weight: int = 700):
+    f = ImageFont.truetype(FONT_TT, size)
+    try:
+        f.set_variation_by_axes([100, 0, weight, 36])
+    except Exception:
+        pass
+    return f
+
+
+def anton(size: int):
+    return ImageFont.truetype(FONT_ANTON, size)
+
+
+def text_w(draw: ImageDraw.ImageDraw, text: str, font) -> int:
+    bb = draw.textbbox((0, 0), text, font=font)
+    return bb[2] - bb[0]
+
+
+def probe_video_info(path: str):
+    j = json.loads(subprocess.check_output(
+        ["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", path]
+    ).decode())
+    vs = [s for s in j["streams"] if s["codec_type"] == "video"][0]
+    return {
+        "duration": float(j["format"]["duration"]),
+        "width": int(vs["width"]),
+        "height": int(vs["height"]),
+    }
+
+
+def probe_dur(path: str) -> float:
+    out = subprocess.check_output(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", path]
+    ).decode().strip()
+    return float(out)
+
+
+def draw_grad_band(img: Image.Image, y0: int, y1: int, a0: int, a1: int, rgb=(0, 0, 0)) -> Image.Image:
+    h = max(1, y1 - y0)
+    g = Image.new("RGBA", (W, h), (0, 0, 0, 0))
+    px = g.load()
+    for y in range(h):
+        a = int(a0 + (a1 - a0) * (y / max(1, h - 1)))
+        for x in range(W):
+            px[x, y] = (*rgb, a)
+    ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ov.paste(g, (0, y0))
+    return Image.alpha_composite(img, ov)
+
+
+def load_wm(wm_path):
+    if not wm_path or not os.path.exists(wm_path):
+        return None
+    wm = Image.open(wm_path).convert("RGBA")
+    if wm.size != (W, H):
+        wm = wm.resize((W, H), Image.LANCZOS)
+    return wm
+
+
+def paste_wm_top(img: Image.Image, wm_full, y_center: int = 355, scale: float = 0.88) -> Image.Image:
+    if wm_full is None:
+        return img
+    bbox = wm_full.getbbox()
+    if not bbox:
+        return img
+    crop = wm_full.crop(bbox)
+    nw = max(1, int(crop.width * scale))
+    nh = max(1, int(crop.height * scale))
+    w_s = crop.resize((nw, nh), Image.LANCZOS)
+    ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ov.paste(w_s, ((W - nw) // 2, y_center - nh // 2))
+    return Image.alpha_composite(img, ov)
+
+
+def apply_wm_default(img: Image.Image, wm_full) -> Image.Image:
+    if wm_full is None:
+        return img
+    return Image.alpha_composite(img, wm_full)
+
+
+def draw_native_boxes(img: Image.Image, lines, font, y: int):
+    d = ImageDraw.Draw(img)
+    asc, desc = font.getmetrics()
+    lh = asc + desc
+    px, py = int(lh * 0.30), int(lh * 0.10)
+    r = int(lh * 0.25)
+    cy = y
+    for ln in lines:
+        tw = text_w(d, ln, font)
+        lx = (W - tw) // 2
+        d.rounded_rectangle([lx - px, cy - py, lx + tw + px, cy + lh + py], radius=r, fill=(255, 255, 255, 252))
+        d.text((lx, cy), ln, font=font, fill=INK)
+        cy += lh + py * 2 - 2
+
+
+def build_popup_png(popup: dict, out_png: str) -> str:
+    """Render a crisp HD visual pop-up card or cutaway meme overlay onto a 1080x1920 RGBA canvas."""
+    mode = popup.get("mode", "card")  # "card" | "cutaway"
+    src = Image.open(popup["image"]).convert("RGBA")
+    canvas = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+
+    if mode == "cutaway":
+        # Centered HD visual cutaway inside safe video band (Y: 560..1180)
+        box_w, box_h = int(popup.get("w", 960)), int(popup.get("h", 560))
+        y_top = int(popup.get("y", 590))
+        radius = 28
+    else:
+        # Floating picture-in-picture meme/reference card (upper-middle safe zone)
+        box_w, box_h = int(popup.get("w", 640)), int(popup.get("h", 400))
+        y_top = int(popup.get("y", 620))
+        radius = 24
+
+    fitted = ImageOps.fit(src, (box_w, box_h), method=Image.LANCZOS)
+    mask = Image.new("L", (box_w, box_h), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, box_w - 1, box_h - 1], radius=radius, fill=255)
+    rounded = Image.new("RGBA", (box_w, box_h), (0, 0, 0, 0))
+    rounded.paste(fitted, (0, 0), mask)
+
+    x_left = int(popup.get("x", (W - box_w) // 2))
+    # Soft drop shadow + clean white border
+    shadow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(shadow).rounded_rectangle(
+        [x_left - 6, y_top + 10, x_left + box_w + 6, y_top + box_h + 18],
+        radius=radius + 4, fill=(0, 0, 0, 155)
+    )
+    shadow = shadow.filter(ImageFilter.GaussianBlur(14))
+    canvas = Image.alpha_composite(canvas, shadow)
+
+    border = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(border).rounded_rectangle(
+        [x_left - 6, y_top - 6, x_left + box_w + 6, y_top + box_h + 6],
+        radius=radius + 4, fill=(255, 255, 255, 250)
+    )
+    canvas = Image.alpha_composite(canvas, border)
+
+    pic_layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    pic_layer.paste(rounded, (x_left, y_top))
+    canvas = Image.alpha_composite(canvas, pic_layer)
+
+    cap = popup.get("caption")
+    if cap:
+        d = ImageDraw.Draw(canvas)
+        fc = tt(32, 800)
+        tw = text_w(d, cap, fc)
+        px, py = 20, 8
+        lx = (W - tw) // 2
+        ly = y_top + box_h - 24
+        d.rounded_rectangle([lx - px, ly - py, lx + tw + px, ly + 42 + py], radius=12, fill=(17, 17, 19, 235))
+        d.text((lx, ly), cap, font=fc, fill=(255, 255, 255))
+
+    canvas.save(out_png)
+    return out_png
+
+
+def extract_segment(raw_mp4: str, start_s: float, dur_s: float, out_p: str, audio: bool = True):
+    """Extract lossless-grade intermediate segment (CRF 15) to avoid generation blur."""
+    cmd = [
+        "ffmpeg", "-y", "-loglevel", "warning",
+        "-ss", f"{start_s:.2f}", "-t", f"{dur_s:.2f}", "-i", raw_mp4,
+        "-r", "30", "-c:v", "libx264", "-preset", "veryfast", "-crf", "15", "-pix_fmt", "yuv420p",
+    ]
+    if audio:
+        cmd += ["-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2"]
+    else:
+        cmd += ["-an"]
+    cmd.append(out_p)
+    subprocess.run(cmd, check=True)
+    return out_p
+
+
+def detect_getout_trim(path: str, cut_len: float = 0.56):
+    out = subprocess.run(
+        ["ffmpeg", "-i", path, "-af", "silencedetect=noise=-30dB:d=0.05", "-f", "null", "-"],
+        capture_output=True, text=True,
+    ).stderr
+    onset = 0.0
+    for ln in out.splitlines():
+        m = re.search(r"silence_end:\s*([0-9.]+)", ln)
+        if m and float(m.group(1)) < 0.8:
+            onset = float(m.group(1))
+            break
+    return onset, cut_len
+
+
+def shift_subtitles(phrases, scene_s: float, scene_e: float, hook_dur: float, relative_to_scene: bool = False):
+    out = []
+    for p in phrases:
+        if relative_to_scene:
+            ov_s, ov_e = max(0.0, p["start"]), min(scene_e - scene_s, p["end"])
+            if ov_e - ov_s >= 0.14:
+                out.append({"start": round(hook_dur + ov_s, 2), "end": round(hook_dur + ov_e, 2), "words": p["words"]})
+        else:
+            ov_s, ov_e = max(p["start"], scene_s), min(p["end"], scene_e)
+            if ov_e - ov_s >= 0.14:
+                out.append({
+                    "start": round(hook_dur + (ov_s - scene_s), 2),
+                    "end": round(hook_dur + (ov_e - scene_s), 2),
+                    "words": p["words"],
+                })
+    return out
+
+
+def build_subtitle_track(work_dir: str, clip_id: str, phrases, total_dur: float, y_pos: int, font_size: int = 64, stroke: int = 7, highlight_words=None):
+    hi_set = set(DEFAULT_HIGHLIGHTS)
+    if highlight_words:
+        hi_set.update(w.lower() for w in highlight_words)
+
+    sub_dir = os.path.join(work_dir, f"{clip_id}_subs")
+    if os.path.exists(sub_dir):
+        shutil.rmtree(sub_dir)
+    os.makedirs(sub_dir)
+
+    band_h = 220
+    blank_path = os.path.join(sub_dir, "blank.png")
+    Image.new("RGBA", (W, band_h), (0, 0, 0, 0)).save(blank_path)
+
+    font = tt(font_size, 850)
+    entries = []
+    cur_t = 0.0
+
+    for idx, p in enumerate(phrases):
+        st = max(cur_t, p["start"])
+        et = min(total_dur, p["end"])
+        if et - st < 0.14:
+            continue
+        if st - cur_t > 0.03:
+            entries.append((blank_path, st - cur_t))
+        im = Image.new("RGBA", (W, band_h), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        words = p["words"]
+        hi_idx = -1
+        for i, w in enumerate(words):
+            clean = re.sub(r"[^a-zA-Z0-9\-]", "", w).lower()
+            if clean in hi_set or w.lower() in hi_set:
+                hi_idx = i
+                break
+        if hi_idx == -1 and len(words) >= 2 and idx % 3 == 1:
+            hi_idx = len(words) - 1
+
+        sp = text_w(d, " ", font)
+        ws = [text_w(d, w, font) for w in words]
+        tot = sum(ws) + sp * (len(words) - 1)
+        f_use = font
+        if tot > W - 160:
+            f_use = tt(max(36, int(font_size * (W - 160) / tot)), 850)
+            sp = text_w(d, " ", f_use)
+            ws = [text_w(d, w, f_use) for w in words]
+            tot = sum(ws) + sp * (len(words) - 1)
+
+        x = (W - tot) // 2
+        ty = (band_h - font_size) // 2
+        for i, w in enumerate(words):
+            col = YELLOW if i == hi_idx else (255, 255, 255)
+            if stroke > 0:
+                d.text((x, ty), w, font=f_use, fill=col, stroke_width=stroke, stroke_fill=(0, 0, 0))
+            else:
+                d.text((x + 3, ty + 4), w, font=f_use, fill=(0, 0, 0, 180))
+                d.text((x, ty), w, font=f_use, fill=col)
+            x += ws[i] + sp
+
+        png_path = os.path.join(sub_dir, f"p_{idx:03d}.png")
+        im.save(png_path)
+        entries.append((png_path, et - st))
+        cur_t = et
+
+    if total_dur - cur_t > 0.03:
+        entries.append((blank_path, total_dur - cur_t))
+    if not entries:
+        entries.append((blank_path, total_dur))
+
+    concat_txt = os.path.join(sub_dir, "subs.txt")
+    with open(concat_txt, "w", encoding="utf-8") as f:
+        for path, dur in entries:
+            esc = path.replace("\\", "/")
+            f.write(f"file '{esc}'\n")
+            f.write(f"duration {dur:.3f}\n")
+        esc = entries[-1][0].replace("\\", "/")
+        f.write(f"file '{esc}'\n")
+    return concat_txt, y_pos - (band_h - font_size) // 2
+
+
+def build_overlays(cfg: dict, wm_full, static_png: str, hook_png: str):
+    style = cfg["style"]
+    ov_static = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ov_hook = None
+    hook_lines = cfg.get("hook_lines", [])
+
+    if style == "01_story_card":
+        ov_static = draw_grad_band(ov_static, 0, 490, 255, 255, (12, 13, 16))
+        ov_static = draw_grad_band(ov_static, 490, 610, 255, 0, (12, 13, 16))
+        ov_static = draw_grad_band(ov_static, 1080, 1230, 0, 255, (12, 13, 16))
+        ov_static = draw_grad_band(ov_static, 1230, H, 255, 255, (12, 13, 16))
+        ov_static = paste_wm_top(ov_static, wm_full, y_center=355, scale=0.88)
+
+        ov_hook = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        d = ImageDraw.Draw(ov_hook)
+        cx0, cy0, cx1, cy1 = 84, 1135, W - 110, 1445
+        d.rounded_rectangle([cx0, cy0, cx1, cy1], radius=24, fill=(252, 252, 252, 255))
+        tab_txt = cfg.get("tab_label", "LIVE CLIP")
+        ftab = tt(28, 800)
+        d.rounded_rectangle([cx0 + 24, cy0 - 28, cx0 + 24 + text_w(d, tab_txt, ftab) + 36, cy0 + 26], radius=10, fill=INK)
+        d.text((cx0 + 42, cy0 - 19), tab_txt, font=ftab, fill=(255, 255, 255))
+        fc = tt(42, 850)
+        ccx = (cx0 + cx1) // 2
+        red_terms = set(t.upper() for t in cfg.get("accent_words", []))
+        row_y = cy0 + 48
+        for line in hook_lines[:3]:
+            segs = []
+            for tok in line.split():
+                col = RED if re.sub(r"[^A-Z0-9\.]", "", tok.upper()) in red_terms else INK
+                segs.append((tok + " ", col))
+            if segs:
+                segs[-1] = (segs[-1][0].rstrip(), segs[-1][1])
+            tot = sum(text_w(d, t, fc) for t, _ in segs)
+            f_row = fc
+            if tot > (cx1 - cx0 - 64):
+                f_row = tt(max(28, int(42 * (cx1 - cx0 - 64) / tot)), 850)
+                tot = sum(text_w(d, t, f_row) for t, _ in segs)
+            x = ccx - tot // 2
+            for t, col in segs:
+                d.text((x, row_y), t, font=f_row, fill=col)
+                x += text_w(d, t, f_row)
+            row_y += 60
+
+    elif style == "02_letterbox":
+        d = ImageDraw.Draw(ov_static)
+        kicker = cfg.get("kicker", "")
+        if kicker:
+            d.text((70, 240), kicker, font=tt(32, 500), fill=(172, 172, 172))
+        fa = anton(84)
+        for ln in hook_lines[:2]:
+            while text_w(d, ln.upper(), fa) > W - 140 and fa.size > 44:
+                fa = anton(fa.size - 2)
+        yellow_terms = set(t.upper() for t in cfg.get("accent_words", []))
+        ry = 314
+        for ln in hook_lines[:2]:
+            x = 68
+            for tok in ln.upper().split():
+                clean = re.sub(r"[^A-Z0-9\?!]", "", tok)
+                col = YELLOW if clean in yellow_terms else (255, 255, 255)
+                d.text((x, ry), tok + " ", font=fa, fill=col)
+                x += text_w(d, tok + " ", fa)
+            ry += int(fa.size * 1.24)
+        ov_static = apply_wm_default(ov_static, wm_full)
+
+    elif style == "03_split_game_cam":
+        ov_static = draw_grad_band(ov_static, 1380, H, 0, 195, (0, 0, 0))
+        d = ImageDraw.Draw(ov_static)
+        d.rectangle([0, 896, W, 904], fill=(0, 0, 0, 255))
+        if hook_lines:
+            draw_native_boxes(ov_static, hook_lines, tt(54, 700), 220)
+        ov_static = apply_wm_default(ov_static, wm_full)
+
+    elif style == "04_header_band":
+        d = ImageDraw.Draw(ov_static)
+        d.rectangle([0, 0, W, 548], fill=(255, 255, 255, 255))
+        y_cur = 215
+        for idx, ln in enumerate(hook_lines[:3]):
+            is_last = idx == len(hook_lines[:3]) - 1
+            f_use = tt(56, 850) if is_last else tt(50, 650)
+            while text_w(d, ln, f_use) > W - 128 and f_use.size > 34:
+                f_use = tt(f_use.size - 2, 850 if is_last else 650)
+            d.text((64, y_cur), ln, font=f_use, fill=INK)
+            y_cur += 74
+        ov_static = draw_grad_band(ov_static, 1360, H, 0, 200, (0, 0, 0))
+        ov_static = apply_wm_default(ov_static, wm_full)
+
+    elif style == "05_native_tiktok":
+        ov_static = draw_grad_band(ov_static, 1360, H, 0, 200, (0, 0, 0))
+        if hook_lines:
+            draw_native_boxes(ov_static, hook_lines, tt(58, 700), 240)
+        ov_static = apply_wm_default(ov_static, wm_full)
+
+    elif style == "06_classic_meme":
+        d = ImageDraw.Draw(ov_static)
+        d.rectangle([0, 0, W, 510], fill=(255, 255, 255, 255))
+        fmeme = tt(58, 900)
+        for ln in hook_lines[:2]:
+            while text_w(d, ln.upper(), fmeme) > W - 110 and fmeme.size > 36:
+                fmeme = tt(fmeme.size - 2, 900)
+        my = 235
+        for ln in hook_lines[:2]:
+            u = ln.upper()
+            tw = text_w(d, u, fmeme)
+            d.text(((W - tw) // 2, my), u, font=fmeme, fill=(255, 255, 255), stroke_width=10, stroke_fill=(0, 0, 0))
+            my += int(fmeme.size * 1.4)
+        ov_static = draw_grad_band(ov_static, 1360, H, 0, 205, (0, 0, 0))
+        ov_static = apply_wm_default(ov_static, wm_full)
+
+    elif style == "07_deadpan_quote":
+        ov_static = draw_grad_band(ov_static, 1380, H, 0, 195, (0, 0, 0))
+        d = ImageDraw.Draw(ov_static)
+        if hook_lines:
+            quote = hook_lines[0]
+            fq = tt(52, 850)
+            while text_w(d, quote, fq) > W - 140 and fq.size > 34:
+                fq = tt(fq.size - 2, 850)
+            tw = text_w(d, quote, fq)
+            d.text(((W - tw) // 2, 895), quote, font=fq, fill=(255, 255, 255), stroke_width=6, stroke_fill=(0, 0, 0))
+        ov_static = paste_wm_top(ov_static, wm_full, y_center=260, scale=0.80)
+
+    else:
+        raise ValueError(f"Unsupported style: {style}")
+
+    ov_static.save(static_png)
+    if ov_hook is not None:
+        ov_hook.save(hook_png)
+    return ov_hook is not None
+
+
+def render_single(cfg: dict, defaults: dict):
+    cid = cfg["id"]
+    out_dir = defaults["out_dir"]
+    work_dir = defaults["work_dir"]
+    sfx_dir = defaults.get("sfx_dir", DEFAULT_SFX_DIR)
+    os.makedirs(out_dir, exist_ok=True)
+    os.makedirs(work_dir, exist_ok=True)
+
+    # Warn if raw source is sub-HD (< 720p)
+    src_info = probe_video_info(cfg["raw"])
+    if src_info["height"] < 720:
+        print(f"WARNING [{cid}]: source video is {src_info['width']}x{src_info['height']} (<720p) — re-download >=1080p for crisp HD output!")
+
+    wm_path = cfg.get("watermark_png") if "watermark_png" in cfg else defaults.get("watermark_png")
+    wm_full = load_wm(wm_path)
+
+    scene_s, scene_e = cfg["scene"]
+    scene_mp4 = extract_segment(cfg["raw"], scene_s, scene_e - scene_s, os.path.join(work_dir, f"{cid}_scene.mp4"), audio=True)
+    scene_dur = probe_dur(scene_mp4)
+
+    hook_mode = cfg.get("hook_mode", defaults.get("hook_mode", "broll"))  # "broll" | "freeze" | "none"
+    hook_mp3 = cfg.get("hook_mp3")
+    hook_speed = float(cfg.get("hook_speed", 1.18))
+    if hook_mode != "none" and hook_mp3 and os.path.exists(hook_mp3):
+        hook_dur = round(probe_dur(hook_mp3) / hook_speed + 0.12, 2)
+    elif hook_mode != "none":
+        hook_dur = float(cfg.get("hook_dur", 3.0))
+    else:
+        hook_dur = 0.0
+
+    use_getout = cfg.get("use_getout", defaults.get("use_getout", True))
+    outro_pad = 0.45 if use_getout else 0.0
+    total_dur = round(hook_dur + scene_dur + outro_pad, 2)
+    out_mp4 = os.path.join(out_dir, cfg["out_name"])
+
+    broll_mp4 = None
+    if hook_mode == "broll" and hook_dur > 0:
+        broll_s = float(cfg.get("broll_start", 0.0))
+        broll_mp4 = extract_segment(cfg["raw"], broll_s, hook_dur + 0.15, os.path.join(work_dir, f"{cid}_broll.mp4"), audio=False)
+
+    static_png = os.path.join(work_dir, f"{cid}_static.png")
+    hook_png = os.path.join(work_dir, f"{cid}_hook.png")
+    has_hook_png = build_overlays(cfg, wm_full, static_png, hook_png)
+
+    # Prepare visual pop-ups / meme cutaways
+    popups_prepared = []
+    for pidx, pop in enumerate(cfg.get("popups", [])):
+        if pop.get("image") and os.path.exists(pop["image"]):
+            pop_png = build_popup_png(pop, os.path.join(work_dir, f"{cid}_popup_{pidx}.png"))
+            t_start = round(hook_dur + float(pop["scene_t"]), 2)
+            t_end = round(min(total_dur, t_start + float(pop.get("duration", 2.2))), 2)
+            pop_sfx = pop.get("sfx")
+            pop_sfx_path = None
+            if pop_sfx:
+                cand = pop_sfx if os.path.isabs(pop_sfx) else os.path.join(sfx_dir, pop_sfx)
+                if os.path.exists(cand):
+                    pop_sfx_path = cand
+            popups_prepared.append({"png": pop_png, "t0": t_start, "t1": t_end, "sfx": pop_sfx_path, "sfx_vol": float(pop.get("sfx_vol", 0.45))})
+
+    # Subtitles
+    subs_raw = []
+    if cfg.get("subtitles_json") and os.path.exists(cfg["subtitles_json"]):
+        loaded = json.load(open(cfg["subtitles_json"], encoding="utf-8"))
+        subs_raw = loaded[cid] if isinstance(loaded, dict) and cid in loaded else loaded
+    shifted_subs = shift_subtitles(subs_raw, scene_s, scene_e, hook_dur, relative_to_scene=cfg.get("subs_relative", False))
+    sub_y_default = {"01_story_card": 1170, "02_letterbox": 1295, "03_split_game_cam": 856}.get(cfg["style"], 1255)
+    sub_concat, sub_y = build_subtitle_track(
+        work_dir, cid, shifted_subs, total_dur,
+        y_pos=int(cfg.get("sub_y", sub_y_default)),
+        font_size=int(cfg.get("sub_size", 64)),
+        stroke=int(cfg.get("sub_stroke", 0 if cfg["style"] == "02_letterbox" else 7)),
+        highlight_words=cfg.get("highlight_words"),
+    )
+
+    # Dynamic FFmpeg input list
+    cmd = ["ffmpeg", "-y", "-loglevel", "warning"]
+    in_idx = 0
+    broll_idx = None
+    if broll_mp4:
+        cmd += ["-i", broll_mp4]
+        broll_idx = in_idx; in_idx += 1
+    cmd += ["-i", scene_mp4]
+    scene_idx = in_idx; in_idx += 1
+    cmd += ["-i", static_png]
+    static_idx = in_idx; in_idx += 1
+    cmd += ["-f", "concat", "-safe", "0", "-i", sub_concat]
+    sub_idx = in_idx; in_idx += 1
+
+    hook_a_idx = None
+    if hook_mp3 and hook_dur > 0 and os.path.exists(hook_mp3):
+        cmd += ["-i", hook_mp3]
+        hook_a_idx = in_idx; in_idx += 1
+
+    mid_sfx = cfg.get("mid_sfx")
+    mid_idx = None
+    if mid_sfx:
+        sfx_p = mid_sfx[0] if os.path.isabs(mid_sfx[0]) else os.path.join(sfx_dir, mid_sfx[0])
+        if os.path.exists(sfx_p):
+            cmd += ["-i", sfx_p]
+            mid_idx = in_idx; in_idx += 1
+
+    getout_idx = None
+    getout_path = os.path.join(sfx_dir, "get_out.mp3")
+    if use_getout and os.path.exists(getout_path):
+        cmd += ["-i", getout_path]
+        getout_idx = in_idx; in_idx += 1
+
+    hook_png_idx = None
+    if has_hook_png:
+        cmd += ["-i", hook_png]
+        hook_png_idx = in_idx; in_idx += 1
+
+    for pop in popups_prepared:
+        cmd += ["-i", pop["png"]]
+        pop["v_idx"] = in_idx; in_idx += 1
+        if pop["sfx"]:
+            cmd += ["-i", pop["sfx"]]
+            pop["a_idx"] = in_idx; in_idx += 1
+        else:
+            pop["a_idx"] = None
+
+    # Audio filter graph
+    hook_ms = int(round(hook_dur * 1000))
+    a_parts = [
+        f"[{scene_idx}:a]aresample=48000,aformat=channel_layouts=stereo,loudnorm=I=-15:TP=-1.5:LRA=11,"
+        f"adelay={hook_ms}|{hook_ms},apad=whole_dur={total_dur:.2f}[main_a]"
+    ]
+    mix_labels = ["[main_a]"]
+    if hook_a_idx is not None:
+        a_parts.append(
+            f"[{hook_a_idx}:a]aresample=48000,aformat=channel_layouts=stereo,atempo={hook_speed:.2f},"
+            f"adelay=30|30,volume=1.35[hook_a]"
+        )
+        mix_labels.append("[hook_a]")
+    if mid_idx is not None:
+        _, sfx_scene_t, sfx_vol, sfx_trim = mid_sfx
+        sfx_ms = int(round((hook_dur + float(sfx_scene_t)) * 1000))
+        trim_f = f",atrim=0:{float(sfx_trim):.2f},afade=t=out:st={max(0.0, float(sfx_trim)-0.15):.2f}:d=0.15" if sfx_trim else ""
+        a_parts.append(
+            f"[{mid_idx}:a]aresample=48000,aformat=channel_layouts=stereo{trim_f},"
+            f"adelay={sfx_ms}|{sfx_ms},volume={float(sfx_vol):.2f}[mid_sfx]"
+        )
+        mix_labels.append("[mid_sfx]")
+    for pidx, pop in enumerate(popups_prepared):
+        if pop["a_idx"] is not None:
+            p_ms = int(round(pop["t0"] * 1000))
+            lbl = f"[pop_a_{pidx}]"
+            a_parts.append(
+                f"[{pop['a_idx']}:a]aresample=48000,aformat=channel_layouts=stereo,"
+                f"adelay={p_ms}|{p_ms},volume={pop['sfx_vol']:.2f}{lbl}"
+            )
+            mix_labels.append(lbl)
+    if getout_idx is not None:
+        onset, cut_len = detect_getout_trim(getout_path)
+        start_ms = int(round((total_dur - cut_len) * 1000))
+        a_parts.append(
+            f"[{getout_idx}:a]aresample=48000,aformat=channel_layouts=stereo,"
+            f"atrim=start={onset:.2f}:end={onset + cut_len:.2f},asetpts=PTS-STARTPTS,"
+            f"adelay={start_ms}|{start_ms},volume=0.82[end_sfx]"
+        )
+        mix_labels.append("[end_sfx]")
+
+    if len(mix_labels) == 1:
+        audio_fc = ";".join(a_parts) + ";[main_a]alimiter=limit=0.95[aout]"
+    else:
+        audio_fc = ";".join(a_parts) + f";{''.join(mix_labels)}amix=inputs={len(mix_labels)}:duration=first:dropout_transition=0:normalize=0,alimiter=limit=0.95[aout]"
+
+    # Video pre-chain (broll | freeze | none)
+    d_str = f"{total_dur:.2f}"
+    if broll_idx is not None:
+        v_pre = (
+            f"[{broll_idx}:v]fps=30,trim=0:{hook_dur:.2f},setpts=PTS-STARTPTS,hue=s=0,setsar=1,format=yuv420p[vbroll];"
+            f"[{scene_idx}:v]fps=30,tpad=stop_duration={outro_pad:.2f}:stop_mode=clone,setpts=PTS-STARTPTS,setsar=1,format=yuv420p[vscene];"
+            f"[vbroll][vscene]concat=n=2:v=1:a=0,setpts=PTS-STARTPTS[vraw];"
+        )
+    elif hook_mode == "freeze" and hook_dur > 0:
+        v_pre = (
+            f"[{scene_idx}:v]fps=30,tpad=start_duration={hook_dur:.2f}:start_mode=clone:"
+            f"stop_duration={outro_pad:.2f}:stop_mode=clone,setpts=PTS-STARTPTS,"
+            f"hue=s=0:enable='lt(t,{hook_dur:.2f})'[vraw];"
+        )
+    else:
+        v_pre = (
+            f"[{scene_idx}:v]fps=30,tpad=stop_duration={outro_pad:.2f}:stop_mode=clone,setpts=PTS-STARTPTS[vraw];"
+        )
+
+    # HD Lanczos scaling + subtle unsharp on cropped/upscaled panes
+    st = cfg["style"]
+    cx = float(cfg.get("crop_x", 0.45))
+    cy = float(cfg.get("crop_y", 0.45))
+    sharp = "unsharp=3:3:0.35:3:3:0.0"
+    if st == "01_story_card":
+        v_base = (
+            v_pre + f"color=c=#0C0D10:s=1080x1920:r=30:d={d_str}[bg];"
+            "[vraw]crop=iw*0.94:ih*0.725:iw*0.03:ih*0.275,"
+            "scale=1080:740:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:740:(iw-1080)/2:(ih-740)*0.42[v1];"
+            "[bg][v1]overlay=0:490:eof_action=repeat[vcomp]"
+        )
+    elif st == "02_letterbox":
+        v_base = (
+            v_pre + f"color=c=black:s=1080x1920:r=30:d={d_str}[bg];"
+            "[vraw]crop=iw*0.94:ih*0.725:iw*0.03:ih*0.275,"
+            "scale=1080:608:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:608:(iw-1080)/2:(ih-608)*0.42[v1];"
+            "[bg][v1]overlay=0:650:eof_action=repeat[vcomp]"
+        )
+    elif st == "03_split_game_cam":
+        top_crop = cfg.get("top_crop", "iw*0.48:ih*0.45:iw*0.27:ih*0.17")
+        bot_crop = cfg.get("bot_crop", "iw*0.30:ih*0.30:iw*0.012:ih*0.68")
+        v_base = (
+            v_pre + f"color=c=black:s=1080x1920:r=30:d={d_str}[bg];"
+            "[vraw]split=2[va][vb];"
+            f"[va]crop={top_crop},scale=1080:896:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:896,{sharp}[vtop];"
+            f"[vb]crop={bot_crop},scale=1080:1016:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1016:(iw-1080)*0.45:(ih-1016)*0.35,{sharp}[vbot];"
+            "[bg][vtop]overlay=0:0:eof_action=repeat[vtmp];[vtmp][vbot]overlay=0:904:eof_action=repeat[vcomp]"
+        )
+    elif st == "04_header_band":
+        v_base = (
+            v_pre + f"color=c=white:s=1080x1920:r=30:d={d_str}[bg];"
+            f"[vraw]scale=1080:1372:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1372:(iw-1080)*{cx:.2f}:(ih-1372)*{cy:.2f},{sharp}[v1];"
+            "[bg][v1]overlay=0:548:eof_action=repeat[vcomp]"
+        )
+    elif st == "05_native_tiktok":
+        v_base = (
+            v_pre + f"color=c=black:s=1080x1920:r=30:d={d_str}[bg];"
+            f"[vraw]scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920:(iw-1080)*{cx:.2f}:(ih-1920)*{cy:.2f},{sharp}[v1];"
+            "[bg][v1]overlay=0:0:eof_action=repeat[vcomp]"
+        )
+    elif st == "06_classic_meme":
+        v_base = (
+            v_pre + f"color=c=white:s=1080x1920:r=30:d={d_str}[bg];"
+            f"[vraw]scale=1080:1410:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1410:(iw-1080)*{cx:.2f}:(ih-1410)*{cy:.2f},{sharp}[v1];"
+            "[bg][v1]overlay=0:510:eof_action=repeat[vcomp]"
+        )
+    elif st == "07_deadpan_quote":
+        cam_crop = cfg.get("cam_crop", "iw*0.28:ih*0.30:iw*0.012:ih*0.68")
+        v_base = (
+            v_pre + f"color=c=black:s=1080x1920:r=30:d={d_str}[bg];"
+            "[vraw]split=2[va][vb];"
+            f"[va]scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920:(iw-1080)*{cx:.2f}:(ih-1920)*{cy:.2f},{sharp}[vmain];"
+            f"[vb]crop={cam_crop},scale=380:340:force_original_aspect_ratio=increase:flags=lanczos,crop=380:340,{sharp}[vcam];"
+            "[bg][vmain]overlay=0:0:eof_action=repeat[vtmp];[vtmp][vcam]overlay=590:1245:eof_action=repeat[vcomp]"
+        )
+
+    # Layer order: video -> timed popups -> static overlay (headers + WM always on top!) -> hook card (Style 01) -> subtitles
+    cur_v = "[vcomp]"
+    v_chain = v_base
+    for pidx, pop in enumerate(popups_prepared):
+        nxt = f"[vpop{pidx}]"
+        v_chain += f";{cur_v}[{pop['v_idx']}:v]overlay=0:0:eof_action=repeat:enable='between(t,{pop['t0']:.2f},{pop['t1']:.2f})'{nxt}"
+        cur_v = nxt
+
+    v_chain += f";{cur_v}[{static_idx}:v]overlay=0:0:eof_action=repeat[vstat];[{sub_idx}:v]fps=30[vsub]"
+    if hook_png_idx is not None and hook_dur > 0:
+        v_chain += (
+            f";[vstat][{hook_png_idx}:v]overlay=0:0:eof_action=repeat:enable='between(t,0,{hook_dur:.2f})'[vhook]"
+            f";[vhook][vsub]overlay=0:{sub_y}:eof_action=pass,format=yuv420p[vout]"
+        )
+    else:
+        v_chain += f";[vstat][vsub]overlay=0:{sub_y}:eof_action=pass,format=yuv420p[vout]"
+
+    cmd += [
+        "-filter_complex", v_chain + ";" + audio_fc,
+        "-map", "[vout]", "-map", "[aout]",
+        "-t", f"{total_dur:.2f}",
+        "-c:v", "libx264", "-preset", "fast", "-crf", "17",
+        "-profile:v", "high", "-level", "4.2", "-pix_fmt", "yuv420p",
+        "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
+        "-movflags", "+faststart",
+        out_mp4,
+    ]
+    print(f">>> RENDER {cid} ({st}, HD CRF 17, hook={hook_mode} {hook_dur:.2f}s, popups={len(popups_prepared)}, wm={'yes' if wm_full else 'none'} -> {total_dur:.2f}s)")
+    subprocess.run(cmd, check=True)
+    print(f"    OK: {out_mp4} ({os.path.getsize(out_mp4)//1024} KB)")
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Render HD 1080x1920 vertical clips from JSON config.")
+    ap.add_argument("--config", required=True, help="Path to batch JSON config.")
+    args = ap.parse_args()
+    data = json.load(open(args.config, encoding="utf-8"))
+    defaults = data["defaults"]
+    for clip_cfg in data["clips"]:
+        render_single(clip_cfg, defaults)
+
+
+if __name__ == "__main__":
+    main()
