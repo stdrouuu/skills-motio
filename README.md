@@ -29,20 +29,6 @@
 
 ---
 
-## Brand Identity
-
-![motio Brand Identity Sheet](./resources/brand/motio-brand-sheet.png)
-
-| Asset | Formats | Use Case |
-| :--- | :--- | :--- |
-| **Primary Dark Lockup** | [`SVG`](./resources/brand/motio-logo-dark.svg) · [`PNG`](./resources/brand/motio-logo-dark.png) | Dark-mode hero banners, decks, video outros |
-| **Light Mode Lockup** | [`SVG`](./resources/brand/motio-logo-light.svg) · [`PNG`](./resources/brand/motio-logo-light.png) | Light documentation, print, white headers |
-| **Transparent Lockup** | [`SVG`](./resources/brand/motio-logo-transparent.svg) · [`PNG`](./resources/brand/motio-logo-transparent.png) | Video watermarks & overlays |
-| **Icon Mark** | [`SVG`](./resources/brand/motio-icon.svg) · [`PNG`](./resources/brand/motio-icon.png) | App icon, favicon, GitHub avatar |
-| **Geometry Blueprint** | [`SVG`](./resources/brand/motio-geometry.svg) · [`PNG`](./resources/brand/motio-geometry.png) | Construction spec (`9:16` ratio, `10.2°` lean, `25.2°` splice, `#FFD400` playhead) |
-
----
-
 ## Prerequisites
 - **Python 3.10+** (`pip install -r requirements.txt`)
 - **`ffmpeg`** & **`ffprobe`** on `PATH`
@@ -97,7 +83,7 @@ skills-motio/
 │   ├── 7-styles-guide.md              # 7 layout specs, Safe Zone & pop-up specs
 │   └── discord-uia-workflow.md        # Windows UIA Discord Desktop audit guide
 ├── resources/
-│   ├── brand/                         # motio SVG/PNG logos, icon mark, geometry, brand sheet
+│   ├── brand/                         # motio logos, icon mark, geometry, brand sheet
 │   ├── fonts/                         # TikTokSans-VF.ttf, Anton-Regular.ttf
 │   ├── sfx/                           # 21 curated meme SFX (incl. get_out.mp3)
 │   └── visual/                        # master-board-7-styles.png, safe-zone-map.png
