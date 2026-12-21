@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="motio icon mark">
+  <rect x="24" y="24" width="464" height="464" rx="108" fill="#0B0C0F" stroke="#23262E" stroke-width="4"/>
+  <g id="motio-mark">
+    <polygon points="175.15,133.50 226.60,133.50 199.50,284.06 143.29,310.51" fill="#FFFFFF"/>
+    <polygon points="138.08,339.42 194.30,312.97 182.50,378.50 131.05,378.50" fill="#FFFFFF"/>
+    <polygon points="252.33,133.50 303.78,133.50 283.82,244.38 227.61,270.83" fill="#FFFFFF"/>
+    <polygon points="222.40,299.74 278.61,273.29 259.68,378.50 208.23,378.50" fill="#FFFFFF"/>
+    <polygon points="329.50,133.50 380.95,133.50 368.13,204.70 311.92,231.15" fill="#FFFFFF"/>
+    <polygon points="306.72,260.06 362.93,233.61 336.85,378.50 285.40,378.50" fill="#FFFFFF"/>
+    <rect x="294.22" y="94.30" width="9.31" height="323.40" fill="#FFD400"/>
+  </g>
+</svg>
