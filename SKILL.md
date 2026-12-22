@@ -44,9 +44,9 @@ Unless the user already specified everything in their prompt, run 1 concise `ask
    - `(Recommended) Spoiler-free moving B-roll (muted + greyscale) + 1:1 TikTok voiceover (id_001 / en_us_001)`
    - `Spoiler-free moving B-roll (muted + greyscale) without hook voiceover`
    - `Direct start into main scene (no hook intro)`
-4. **SFX & Visual Pop-ups / Meme Cutaways:**
-   - `(Recommended) 1 subtle SFX + abrupt "GET OU—" outro + automatic Visual Pop-ups (AI searches/generates meme or context images)`
-   - `1 subtle SFX + abrupt "GET OU—" outro without Visual Pop-ups`
+4. **SFX & Contextual Reaction Memes:**
+   - `(Recommended) Comedic multi-beat SFX + abrupt "GET OU—" outro + contextual authentic reaction memes (only where it fits — never forced)`
+   - `Comedic multi-beat SFX + abrupt "GET OU—" outro without visual pop-ups`
    - `Minimal (no extra SFX and no visual pop-ups)`
 
 ### Motion Klip Auto-Detection
@@ -64,7 +64,9 @@ Whenever the user mentions **"Motion Klip"** or a Motion Klip campaign, automati
    python "<skill_dir>\scripts\vtt_to_subs.py" download --url "<VIDEO_URL>" --out-dir "<work_dir>" --lang <id|en>
    python "<skill_dir>\scripts\vtt_to_subs.py" parse --vtt "<work_dir>\<ID>.<lang>.vtt" --out-txt "<work_dir>\<ID>_transcript.txt"
    ```
-2. Select moments with a **complete setup -> punchline arc** (`20–55s` continuous; **never jump-cut mid-scene in a way that breaks context**).
+2. **High-Surprise Timestamp Selection (Anti-Boring Rule):**
+   - Hunt explicitly for **Element of Surprise / Plot Twist / Instant Karma / Clutch / Absurd Escalation** arcs (`18–35s` tight continuous pacing; reject flat farming or slow talking stretches with dead air, and **never jump-cut mid-scene in a way that breaks context**).
+   - **Absurd / Anti-Mainstream Source Ideas (Rule-Gated):** When the project or campaign allows creative/non-VOD concepts (e.g., rapid-fire 20s absurd listicles or surreal visual gags), pitch or source absurd, high-escalation ideas — **ALWAYS verify campaign rules first** (never use non-VOD/absurd edits on pure-livestream or mandatory-gameplay campaigns).
 3. **Strict HD Download Standard (Mandatory):**
    - Pull **`>= 1080p`** streams only (never 360p/480p; notify the user if the VOD tops out at 720p).
    - Resolve direct stream URLs first, then seek and cut cleanly with FFmpeg (avoids 403 errors and slow AV1 re-encodes from `--download-sections`):
@@ -76,20 +78,28 @@ Whenever the user mentions **"Motion Klip"** or a Motion Klip campaign, automati
 
 ---
 
-## Phase 2 — Editorial Rules, Anti-Spoiler & Visual Pop-ups / Meme Cutaways
+## Phase 2 — Editorial Rules, Uncropped Gameplay + Facecam, Authentic Memes & Comedic SFX
 
 Reference [7-styles-guide.md](./references/7-styles-guide.md), [master-board-7-styles.png](./resources/visual/master-board-7-styles.png), and [safe-zone-map.png](./resources/visual/safe-zone-map.png).
 
-1. **Strict Anti-Spoiler Rule:**
-   - If a clip relies on a *twist or reveal* (e.g., unexpected guest, rank reveal, punchline), **never spoil it** in the hook text, hook voiceover, post caption, or B-roll footage.
-   - Always extract and visually inspect candidate B-roll frames with `read_file` before rendering.
-2. **1:1 Hook Sync & Muted Live Audio:** When TikTok voiceover is enabled, on-screen hook text and spoken TTS must match **1:1 word-for-word**. Mute live stream audio completely during the hook; start live audio cleanly when the main scene begins.
-3. **Visual Pop-ups / Meme Cutaways (When Enabled):**
-   - Scan the transcript for moments where an image **clarifies context** (people, items, news, charts, products) or **heightens comedy** (e.g., streamer reads chat *"who wins, Marquez or Doom?"* -> pop up an image of Marc Marquez racing Doctor Doom).
-   - **Sourcing crisp HD visuals:**
-     - **Real photos / context references:** search via `search_web`, download clean unwatermarked HD images, and **verify visually with `read_file`**.
-     - **Comedic mashups / absurd visual gags** (e.g., Marquez racing Doom): delegate to `image-generator` (Nano Banana) for a sharp HD image, or composite 2 verified photos cleanly in Pillow, then inspect with `read_file`.
-   - Pass them in the clip's `popups` array (`mode: "card"` for floating PiP card or `"cutaway"` for full video-window cutaway + optional `sfx: "pop.mp3"`, short `1.8–2.8s` display right on cue).
+1. **Uncropped Gameplay + Facecam & Clean Hook Lifecycle:**
+   - **Never crop gameplay horizontally:** If the source has gameplay (MLBB/MOBA/FPS/action), pass `game_crop` (full width `iw`) so `render_clip.py` keeps the entire 16:9 gameplay (`1080×608`) uncropped (minimap, lanes, skills, scoreboard 100% intact).
+   - **Always include facecam when present:** Pass `cam_crop` so the creator's reaction is stacked cleanly beneath the uncropped gameplay.
+   - **Hide hook text after hook ends:** Set `"hide_hook_after": true` on overlay/native/story/quote styles so hook text vanishes cleanly once the main scene starts.
+2. **Strict Anti-Spoiler Rule:**
+   - If a clip relies on a *twist or reveal* (e.g., instant karma, unexpected blunder, rank reveal, punchline), **never spoil it** in the hook text, hook voiceover, post caption, or B-roll footage.
+   - Always extract and visually inspect candidate B-roll & scene frames with `read_file` before rendering.
+3. **1:1 Hook Sync & Muted Live Audio:** When TikTok voiceover is enabled, on-screen hook text and spoken TTS must match **1:1 word-for-word**. Mute live stream audio completely during the hook; start live audio cleanly when the main scene begins.
+4. **Contextual Authentic Reaction Memes (Use Sparingly — Avoid Generic AI Art):**
+   - **Never slap pop-ups onto clips arbitrarily** — only add one when a specific comedic beat genuinely benefits from a reaction meme or context image.
+   - **Prefer authentic internet reaction memes over AI generation:** use bundled starter memes in `resources/memes/` (`lu_asik_bang.png`, `pura_pura_gak_liat.jpg`, `kalo_gw_malu_tuh.png`) or search clean unwatermarked real reaction memes/photos via `search_web` matching the exact joke, and **verify visually with `read_file`**.
+   - Only fall back to `image-generator` when an explicit absurd custom mashup cannot exist as a real photo or internet meme.
+   - Pass them in the clip's `popups` array (`mode: "card"` or `"cutaway"` + optional `sfx: "pop.mp3"`, short `1.5–2.5s` display right on cue).
+5. **Comedic Multi-Beat Sound Design (`sfx_events`):**
+   - Don't stop at a single lonely SFX — build lively comedic rhythm with **3–5 precision SFX beats** via `sfx_events`:
+     - Hook-to-scene snap: `["whoosh.mp3", "hook_end", 0.55, 0.27]`
+     - Escalation / twist / punchline micro-beats synced to exact audio cues (`scratch.mp3`, `vine_boom.mp3`, `huh.mp3`, `bruh.mp3`, `oof.mp3`, `boowomp.mp3`, `anime_wow.mp3`, `wait_a_min.mp3`, `xp_error.mp3`, `rizz.mp3`, `faah.mp3`, `ding.mp3`)
+     - Abrupt `"GET OU—"` comedic cutoff (`"use_getout": true`).
 
 ---
 
@@ -106,10 +116,18 @@ Reference [7-styles-guide.md](./references/7-styles-guide.md), [master-board-7-s
 3. **Render with [render_clip.py](./scripts/render_clip.py)** using `batch_config.json`:
    - Set `watermark_png` to `null` (or omit) when no watermark is needed; supply the verified PNG path for campaign/brand clips.
    - The engine automatically applies **Lanczos scaling**, subtle **`unsharp`** on cropped/upscaled facecam & gameplay panes, and exports **H.264 High@4.2 `CRF 17` `1080×1920` 30fps**.
-   - Example `popups` entry inside a clip config:
+   - Example gaming + multi-SFX + authentic reaction meme config snippet:
      ```json
+     "game_crop": "iw:ih*0.80:0:0",
+     "cam_crop": "iw*0.23:ih*0.23:0:ih*0.77",
+     "hide_hook_after": true,
+     "sfx_events": [
+       ["whoosh.mp3", "hook_end", 0.55, 0.27],
+       ["scratch.mp3", 9.6, 0.55, 0.60],
+       ["vine_boom.mp3", 14.0, 0.52, 0.90]
+     ],
      "popups": [
-       {"image": "C:\\path\\marquez_vs_doom.png", "scene_t": 11.5, "duration": 2.3, "mode": "card", "sfx": "pop.mp3", "caption": "Marquez vs Doom"}
+       {"image": "pura_pura_gak_liat.jpg", "scene_t": 14.0, "duration": 2.0, "mode": "card", "sfx": "pop.mp3"}
      ]
      ```
    ```powershell
