@@ -700,11 +700,12 @@ def render_single(cfg: dict, defaults: dict):
     blur_sigma = float(cfg.get("bg_blur_sigma", defaults.get("bg_blur_sigma", 6.0)))
     sharp = "unsharp=3:3:0.35:3:3:0.0"
 
-    def blur_bg_filter(src_lbl: str) -> str:
-        # Fast silky ambient blur (downscale -> gblur -> bilinear upscale -> subtle dim)
+    def blur_bg_filter(src_lbl: str, bg_crop: str = "") -> str:
+        # Fast silky ambient blur from active frame region (avoids black stream top/bottom bars)
+        cf = f"crop={bg_crop}," if bg_crop else "crop=iw:ih*0.76:0:ih*0.06,"
         return (
-            f"[{src_lbl}]scale=180:320:force_original_aspect_ratio=increase,crop=180:320,"
-            f"gblur=sigma={blur_sigma:.1f},scale=1080:1920:flags=bilinear,eq=brightness=-0.05:saturation=1.08[bg];"
+            f"[{src_lbl}]{cf}scale=180:320:force_original_aspect_ratio=increase,crop=180:320,"
+            f"gblur=sigma={blur_sigma:.1f},scale=1080:1920:flags=bilinear,eq=brightness=-0.04:saturation=1.12[bg];"
         )
 
     def stack_uncropped_game_cam(bg_col: str, gy: int, gh: int, cy_pos: int, ch: int):
