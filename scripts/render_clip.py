@@ -28,6 +28,7 @@ SKILL_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FONT_TT = os.path.join(SKILL_ROOT, "resources", "fonts", "TikTokSans-VF.ttf")
 FONT_ANTON = os.path.join(SKILL_ROOT, "resources", "fonts", "Anton-Regular.ttf")
 DEFAULT_SFX_DIR = os.path.join(SKILL_ROOT, "resources", "sfx")
+DEFAULT_MEME_DIR = os.path.join(SKILL_ROOT, "resources", "memes")
 
 W, H = 1080, 1920
 YELLOW = (255, 212, 0)
@@ -328,17 +329,24 @@ def build_overlays(cfg: dict, wm_full, static_png: str, hook_png: str):
     ov_static = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     ov_hook = None
     hook_lines = cfg.get("hook_lines", [])
+    hide_hook = bool(cfg.get("hide_hook_after", style == "01_story_card"))
+    has_game_cam = bool(cfg.get("game_crop") or cfg.get("cam_crop")) and style != "02_letterbox"
 
     if style == "01_story_card":
-        ov_static = draw_grad_band(ov_static, 0, 490, 255, 255, (12, 13, 16))
-        ov_static = draw_grad_band(ov_static, 490, 610, 255, 0, (12, 13, 16))
-        ov_static = draw_grad_band(ov_static, 1080, 1230, 0, 255, (12, 13, 16))
-        ov_static = draw_grad_band(ov_static, 1230, H, 255, 255, (12, 13, 16))
-        ov_static = paste_wm_top(ov_static, wm_full, y_center=355, scale=0.88)
+        if has_game_cam:
+            ov_static = draw_grad_band(ov_static, 1460, H, 0, 220, (10, 11, 14))
+            ImageDraw.Draw(ov_static).rectangle([0, 1018, W, 1024], fill=(12, 13, 16, 255))
+            ov_static = paste_wm_top(ov_static, wm_full, y_center=265, scale=0.86)
+        else:
+            ov_static = draw_grad_band(ov_static, 0, 490, 255, 255, (12, 13, 16))
+            ov_static = draw_grad_band(ov_static, 490, 610, 255, 0, (12, 13, 16))
+            ov_static = draw_grad_band(ov_static, 1080, 1230, 0, 255, (12, 13, 16))
+            ov_static = draw_grad_band(ov_static, 1230, H, 255, 255, (12, 13, 16))
+            ov_static = paste_wm_top(ov_static, wm_full, y_center=355, scale=0.88)
 
         ov_hook = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         d = ImageDraw.Draw(ov_hook)
-        cx0, cy0, cx1, cy1 = 84, 1135, W - 110, 1445
+        cx0, cy0, cx1, cy1 = (80, 1100, W - 80, 1410) if has_game_cam else (84, 1135, W - 110, 1445)
         d.rounded_rectangle([cx0, cy0, cx1, cy1], radius=24, fill=(252, 252, 252, 255))
         tab_txt = cfg.get("tab_label", "LIVE CLIP")
         ftab = tt(28, 800)
@@ -388,60 +396,82 @@ def build_overlays(cfg: dict, wm_full, static_png: str, hook_png: str):
         ov_static = apply_wm_default(ov_static, wm_full)
 
     elif style == "03_split_game_cam":
-        ov_static = draw_grad_band(ov_static, 1380, H, 0, 195, (0, 0, 0))
+        ov_static = draw_grad_band(ov_static, 1380, H, 0, 210, (0, 0, 0))
         d = ImageDraw.Draw(ov_static)
-        d.rectangle([0, 896, W, 904], fill=(0, 0, 0, 255))
+        seam_y = 808 if has_game_cam else 896
+        d.rectangle([0, seam_y, W, seam_y + 8], fill=(0, 0, 0, 255))
         if hook_lines:
-            draw_native_boxes(ov_static, hook_lines, tt(54, 700), 220)
+            if hide_hook:
+                ov_hook = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+                draw_native_boxes(ov_hook, hook_lines, tt(52, 750), 235 if has_game_cam else 220)
+            else:
+                draw_native_boxes(ov_static, hook_lines, tt(54, 700), 220)
         ov_static = apply_wm_default(ov_static, wm_full)
 
     elif style == "04_header_band":
         d = ImageDraw.Draw(ov_static)
-        d.rectangle([0, 0, W, 548], fill=(255, 255, 255, 255))
-        y_cur = 215
+        band_h = 470 if has_game_cam else 548
+        d.rectangle([0, 0, W, band_h], fill=(255, 255, 255, 255))
+        y_cur = 195 if has_game_cam else 215
         for idx, ln in enumerate(hook_lines[:3]):
             is_last = idx == len(hook_lines[:3]) - 1
-            f_use = tt(56, 850) if is_last else tt(50, 650)
+            f_use = tt(54 if has_game_cam else 56, 850) if is_last else tt(48 if has_game_cam else 50, 650)
             while text_w(d, ln, f_use) > W - 128 and f_use.size > 34:
                 f_use = tt(f_use.size - 2, 850 if is_last else 650)
             d.text((64, y_cur), ln, font=f_use, fill=INK)
-            y_cur += 74
-        ov_static = draw_grad_band(ov_static, 1360, H, 0, 200, (0, 0, 0))
+            y_cur += 72 if has_game_cam else 74
+        if has_game_cam:
+            d.rectangle([0, 1078, W, 1084], fill=(0, 0, 0, 255))
+        ov_static = draw_grad_band(ov_static, 1360, H, 0, 215, (0, 0, 0))
         ov_static = apply_wm_default(ov_static, wm_full)
 
     elif style == "05_native_tiktok":
-        ov_static = draw_grad_band(ov_static, 1360, H, 0, 200, (0, 0, 0))
+        if has_game_cam:
+            ImageDraw.Draw(ov_static).rectangle([0, 848, W, 854], fill=(0, 0, 0, 255))
+        ov_static = draw_grad_band(ov_static, 1360, H, 0, 215, (0, 0, 0))
         if hook_lines:
-            draw_native_boxes(ov_static, hook_lines, tt(58, 700), 240)
+            if hide_hook:
+                ov_hook = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+                draw_native_boxes(ov_hook, hook_lines, tt(54, 750), 275 if has_game_cam else 240)
+            else:
+                draw_native_boxes(ov_static, hook_lines, tt(58, 700), 240)
         ov_static = apply_wm_default(ov_static, wm_full)
 
     elif style == "06_classic_meme":
         d = ImageDraw.Draw(ov_static)
-        d.rectangle([0, 0, W, 510], fill=(255, 255, 255, 255))
-        fmeme = tt(58, 900)
+        band_h = 455 if has_game_cam else 510
+        d.rectangle([0, 0, W, band_h], fill=(255, 255, 255, 255))
+        fmeme = tt(56 if has_game_cam else 58, 900)
         for ln in hook_lines[:2]:
             while text_w(d, ln.upper(), fmeme) > W - 110 and fmeme.size > 36:
                 fmeme = tt(fmeme.size - 2, 900)
-        my = 235
+        my = 210 if has_game_cam else 235
         for ln in hook_lines[:2]:
             u = ln.upper()
             tw = text_w(d, u, fmeme)
             d.text(((W - tw) // 2, my), u, font=fmeme, fill=(255, 255, 255), stroke_width=10, stroke_fill=(0, 0, 0))
             my += int(fmeme.size * 1.4)
-        ov_static = draw_grad_band(ov_static, 1360, H, 0, 205, (0, 0, 0))
+        if has_game_cam:
+            d.rectangle([0, 1063, W, 1069], fill=(0, 0, 0, 255))
+        ov_static = draw_grad_band(ov_static, 1360, H, 0, 215, (0, 0, 0))
         ov_static = apply_wm_default(ov_static, wm_full)
 
     elif style == "07_deadpan_quote":
-        ov_static = draw_grad_band(ov_static, 1380, H, 0, 195, (0, 0, 0))
-        d = ImageDraw.Draw(ov_static)
+        if has_game_cam:
+            ImageDraw.Draw(ov_static).rectangle([0, 993, W, 999], fill=(0, 0, 0, 255))
+        ov_static = draw_grad_band(ov_static, 1380, H, 0, 210, (0, 0, 0))
         if hook_lines:
             quote = hook_lines[0]
-            fq = tt(52, 850)
-            while text_w(d, quote, fq) > W - 140 and fq.size > 34:
+            target_im = Image.new("RGBA", (W, H), (0, 0, 0, 0)) if hide_hook else ov_static
+            dq = ImageDraw.Draw(target_im)
+            fq = tt(50 if has_game_cam else 52, 850)
+            while text_w(dq, quote, fq) > W - 130 and fq.size > 32:
                 fq = tt(fq.size - 2, 850)
-            tw = text_w(d, quote, fq)
-            d.text(((W - tw) // 2, 895), quote, font=fq, fill=(255, 255, 255), stroke_width=6, stroke_fill=(0, 0, 0))
-        ov_static = paste_wm_top(ov_static, wm_full, y_center=260, scale=0.80)
+            tw = text_w(dq, quote, fq)
+            dq.text(((W - tw) // 2, 950 if has_game_cam else 895), quote, font=fq, fill=(255, 255, 255), stroke_width=7, stroke_fill=(0, 0, 0))
+            if hide_hook:
+                ov_hook = target_im
+        ov_static = paste_wm_top(ov_static, wm_full, y_center=260, scale=0.82)
 
     else:
         raise ValueError(f"Unsupported style: {style}")
@@ -496,10 +526,16 @@ def render_single(cfg: dict, defaults: dict):
     hook_png = os.path.join(work_dir, f"{cid}_hook.png")
     has_hook_png = build_overlays(cfg, wm_full, static_png, hook_png)
 
-    # Prepare visual pop-ups / meme cutaways
+    # Prepare contextual visual pop-ups / authentic reaction memes (supports resources/memes/ shorthand)
     popups_prepared = []
     for pidx, pop in enumerate(cfg.get("popups", [])):
-        if pop.get("image") and os.path.exists(pop["image"]):
+        img_ref = pop.get("image")
+        if img_ref and not os.path.exists(img_ref):
+            cand_meme = os.path.join(DEFAULT_MEME_DIR, img_ref)
+            if os.path.exists(cand_meme):
+                pop = dict(pop, image=cand_meme)
+                img_ref = cand_meme
+        if img_ref and os.path.exists(img_ref):
             pop_png = build_popup_png(pop, os.path.join(work_dir, f"{cid}_popup_{pidx}.png"))
             t_start = round(hook_dur + float(pop["scene_t"]), 2)
             t_end = round(min(total_dur, t_start + float(pop.get("duration", 2.2))), 2)
@@ -517,7 +553,18 @@ def render_single(cfg: dict, defaults: dict):
         loaded = json.load(open(cfg["subtitles_json"], encoding="utf-8"))
         subs_raw = loaded[cid] if isinstance(loaded, dict) and cid in loaded else loaded
     shifted_subs = shift_subtitles(subs_raw, scene_s, scene_e, hook_dur, relative_to_scene=cfg.get("subs_relative", False))
-    sub_y_default = {"01_story_card": 1170, "02_letterbox": 1295, "03_split_game_cam": 856}.get(cfg["style"], 1255)
+    has_game_cam = bool(cfg.get("game_crop") or cfg.get("cam_crop")) and cfg["style"] != "02_letterbox"
+    if has_game_cam:
+        sub_y_default = {
+            "01_story_card": 985,
+            "03_split_game_cam": 772,
+            "04_header_band": 1042,
+            "05_native_tiktok": 815,
+            "06_classic_meme": 1028,
+            "07_deadpan_quote": 958,
+        }.get(cfg["style"], 1000)
+    else:
+        sub_y_default = {"01_story_card": 1170, "02_letterbox": 1295, "03_split_game_cam": 856}.get(cfg["style"], 1255)
     sub_concat, sub_y = build_subtitle_track(
         work_dir, cid, shifted_subs, total_dur,
         y_pos=int(cfg.get("sub_y", sub_y_default)),
@@ -545,13 +592,19 @@ def render_single(cfg: dict, defaults: dict):
         cmd += ["-i", hook_mp3]
         hook_a_idx = in_idx; in_idx += 1
 
-    mid_sfx = cfg.get("mid_sfx")
-    mid_idx = None
-    if mid_sfx:
-        sfx_p = mid_sfx[0] if os.path.isabs(mid_sfx[0]) else os.path.join(sfx_dir, mid_sfx[0])
+    # Multi-beat comedic sound design: sfx_events list + backward-compatible mid_sfx
+    sfx_events_raw = list(cfg.get("sfx_events", []))
+    if cfg.get("mid_sfx"):
+        sfx_events_raw.append(cfg["mid_sfx"])
+    sfx_inputs = []
+    for ev in sfx_events_raw:
+        fn, t_spec, vol, trim_s = ev
+        sfx_p = fn if os.path.isabs(fn) else os.path.join(sfx_dir, fn)
         if os.path.exists(sfx_p):
             cmd += ["-i", sfx_p]
-            mid_idx = in_idx; in_idx += 1
+            abs_t = max(0.0, hook_dur - 0.10) if t_spec == "hook_end" else round(hook_dur + float(t_spec), 2)
+            sfx_inputs.append({"idx": in_idx, "t": abs_t, "vol": float(vol), "trim": trim_s})
+            in_idx += 1
 
     getout_idx = None
     getout_path = os.path.join(sfx_dir, "get_out.mp3")
@@ -586,15 +639,16 @@ def render_single(cfg: dict, defaults: dict):
             f"adelay=30|30,volume=1.35[hook_a]"
         )
         mix_labels.append("[hook_a]")
-    if mid_idx is not None:
-        _, sfx_scene_t, sfx_vol, sfx_trim = mid_sfx
-        sfx_ms = int(round((hook_dur + float(sfx_scene_t)) * 1000))
-        trim_f = f",atrim=0:{float(sfx_trim):.2f},afade=t=out:st={max(0.0, float(sfx_trim)-0.15):.2f}:d=0.15" if sfx_trim else ""
+    for si, sev in enumerate(sfx_inputs):
+        sfx_ms = int(round(sev["t"] * 1000))
+        trim_s = sev["trim"]
+        trim_f = f",atrim=0:{float(trim_s):.2f},afade=t=out:st={max(0.0, float(trim_s)-0.12):.2f}:d=0.12" if trim_s else ""
+        lbl = f"[sfx_{si}]"
         a_parts.append(
-            f"[{mid_idx}:a]aresample=48000,aformat=channel_layouts=stereo{trim_f},"
-            f"adelay={sfx_ms}|{sfx_ms},volume={float(sfx_vol):.2f}[mid_sfx]"
+            f"[{sev['idx']}:a]aresample=48000,aformat=channel_layouts=stereo{trim_f},"
+            f"adelay={sfx_ms}|{sfx_ms},volume={sev['vol']:.2f}{lbl}"
         )
-        mix_labels.append("[mid_sfx]")
+        mix_labels.append(lbl)
     for pidx, pop in enumerate(popups_prepared):
         if pop["a_idx"] is not None:
             p_ms = int(round(pop["t0"] * 1000))
@@ -638,62 +692,112 @@ def render_single(cfg: dict, defaults: dict):
             f"[{scene_idx}:v]fps=30,tpad=stop_duration={outro_pad:.2f}:stop_mode=clone,setpts=PTS-STARTPTS[vraw];"
         )
 
-    # HD Lanczos scaling + subtle unsharp on cropped/upscaled panes
+    # HD Lanczos scaling + full uncropped 16:9 gameplay + crisp facecam when game_crop/cam_crop provided
     st = cfg["style"]
     cx = float(cfg.get("crop_x", 0.45))
     cy = float(cfg.get("crop_y", 0.45))
     sharp = "unsharp=3:3:0.35:3:3:0.0"
+
+    def stack_uncropped_game_cam(bg_col: str, gy: int, gh: int, cy_pos: int, ch: int):
+        gc = cfg.get("game_crop", "iw:ih:0:0")
+        cc = cfg.get("cam_crop")
+        if cc:
+            return (
+                v_pre + f"color=c={bg_col}:s=1080x1920:r=30:d={d_str}[bg];"
+                "[vraw]split=2[va][vb];"
+                f"[va]crop={gc},scale=1080:{gh}:force_original_aspect_ratio=decrease:flags=lanczos,"
+                f"pad=1080:{gh}:(ow-iw)/2:(oh-ih)/2:color={bg_col}[vgame];"
+                f"[vb]crop={cc},scale=1080:{ch}:force_original_aspect_ratio=increase:flags=lanczos,"
+                f"crop=1080:{ch}:(iw-1080)*0.45:(ih-{ch})*0.35,{sharp}[vcam];"
+                f"[bg][vgame]overlay=0:{gy}:eof_action=repeat[vtmp];"
+                f"[vtmp][vcam]overlay=0:{cy_pos}:eof_action=repeat[vcomp]"
+            )
+        return (
+            v_pre + f"color=c={bg_col}:s=1080x1920:r=30:d={d_str}[bg];"
+            f"[vraw]crop={gc},scale=1080:{gh}:force_original_aspect_ratio=decrease:flags=lanczos,"
+            f"pad=1080:{gh}:(ow-iw)/2:(oh-ih)/2:color={bg_col}[vgame];"
+            f"[bg][vgame]overlay=0:{gy}:eof_action=repeat[vcomp]"
+        )
+
     if st == "01_story_card":
-        v_base = (
-            v_pre + f"color=c=#0C0D10:s=1080x1920:r=30:d={d_str}[bg];"
-            "[vraw]crop=iw*0.94:ih*0.725:iw*0.03:ih*0.275,"
-            "scale=1080:740:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:740:(iw-1080)/2:(ih-740)*0.42[v1];"
-            "[bg][v1]overlay=0:490:eof_action=repeat[vcomp]"
-        )
+        if has_game_cam:
+            v_base = stack_uncropped_game_cam("#0C0D10", gy=410, gh=608, cy_pos=1024, ch=620)
+        else:
+            v_base = (
+                v_pre + f"color=c=#0C0D10:s=1080x1920:r=30:d={d_str}[bg];"
+                "[vraw]crop=iw*0.94:ih*0.725:iw*0.03:ih*0.275,"
+                "scale=1080:740:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:740:(iw-1080)/2:(ih-740)*0.42[v1];"
+                "[bg][v1]overlay=0:490:eof_action=repeat[vcomp]"
+            )
     elif st == "02_letterbox":
-        v_base = (
-            v_pre + f"color=c=black:s=1080x1920:r=30:d={d_str}[bg];"
-            "[vraw]crop=iw*0.94:ih*0.725:iw*0.03:ih*0.275,"
-            "scale=1080:608:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:608:(iw-1080)/2:(ih-608)*0.42[v1];"
-            "[bg][v1]overlay=0:650:eof_action=repeat[vcomp]"
-        )
+        gc02 = cfg.get("game_crop")
+        if gc02 or cfg.get("keep_full_frame", True):
+            c_f = f"crop={gc02}," if gc02 else ""
+            v_base = (
+                v_pre + f"color=c=black:s=1080x1920:r=30:d={d_str}[bg];"
+                f"[vraw]{c_f}scale=1080:608:force_original_aspect_ratio=decrease:flags=lanczos,"
+                "pad=1080:608:(ow-iw)/2:(oh-ih)/2:color=black[v1];"
+                "[bg][v1]overlay=0:650:eof_action=repeat[vcomp]"
+            )
+        else:
+            v_base = (
+                v_pre + f"color=c=black:s=1080x1920:r=30:d={d_str}[bg];"
+                "[vraw]crop=iw*0.94:ih*0.725:iw*0.03:ih*0.275,"
+                "scale=1080:608:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:608:(iw-1080)/2:(ih-608)*0.42[v1];"
+                "[bg][v1]overlay=0:650:eof_action=repeat[vcomp]"
+            )
     elif st == "03_split_game_cam":
-        top_crop = cfg.get("top_crop", "iw*0.48:ih*0.45:iw*0.27:ih*0.17")
-        bot_crop = cfg.get("bot_crop", "iw*0.30:ih*0.30:iw*0.012:ih*0.68")
-        v_base = (
-            v_pre + f"color=c=black:s=1080x1920:r=30:d={d_str}[bg];"
-            "[vraw]split=2[va][vb];"
-            f"[va]crop={top_crop},scale=1080:896:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:896,{sharp}[vtop];"
-            f"[vb]crop={bot_crop},scale=1080:1016:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1016:(iw-1080)*0.45:(ih-1016)*0.35,{sharp}[vbot];"
-            "[bg][vtop]overlay=0:0:eof_action=repeat[vtmp];[vtmp][vbot]overlay=0:904:eof_action=repeat[vcomp]"
-        )
+        if has_game_cam:
+            v_base = stack_uncropped_game_cam("#0B0C10", gy=200, gh=608, cy_pos=814, ch=850)
+        else:
+            top_crop = cfg.get("top_crop", "iw*0.48:ih*0.45:iw*0.27:ih*0.17")
+            bot_crop = cfg.get("bot_crop", "iw*0.30:ih*0.30:iw*0.012:ih*0.68")
+            v_base = (
+                v_pre + f"color=c=black:s=1080x1920:r=30:d={d_str}[bg];"
+                "[vraw]split=2[va][vb];"
+                f"[va]crop={top_crop},scale=1080:896:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:896,{sharp}[vtop];"
+                f"[vb]crop={bot_crop},scale=1080:1016:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1016:(iw-1080)*0.45:(ih-1016)*0.35,{sharp}[vbot];"
+                "[bg][vtop]overlay=0:0:eof_action=repeat[vtmp];[vtmp][vbot]overlay=0:904:eof_action=repeat[vcomp]"
+            )
     elif st == "04_header_band":
-        v_base = (
-            v_pre + f"color=c=white:s=1080x1920:r=30:d={d_str}[bg];"
-            f"[vraw]scale=1080:1372:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1372:(iw-1080)*{cx:.2f}:(ih-1372)*{cy:.2f},{sharp}[v1];"
-            "[bg][v1]overlay=0:548:eof_action=repeat[vcomp]"
-        )
+        if has_game_cam:
+            v_base = stack_uncropped_game_cam("#0B0C10", gy=470, gh=608, cy_pos=1084, ch=580)
+        else:
+            v_base = (
+                v_pre + f"color=c=white:s=1080x1920:r=30:d={d_str}[bg];"
+                f"[vraw]scale=1080:1372:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1372:(iw-1080)*{cx:.2f}:(ih-1372)*{cy:.2f},{sharp}[v1];"
+                "[bg][v1]overlay=0:548:eof_action=repeat[vcomp]"
+            )
     elif st == "05_native_tiktok":
-        v_base = (
-            v_pre + f"color=c=black:s=1080x1920:r=30:d={d_str}[bg];"
-            f"[vraw]scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920:(iw-1080)*{cx:.2f}:(ih-1920)*{cy:.2f},{sharp}[v1];"
-            "[bg][v1]overlay=0:0:eof_action=repeat[vcomp]"
-        )
+        if has_game_cam:
+            v_base = stack_uncropped_game_cam("#0B0C10", gy=240, gh=608, cy_pos=854, ch=810)
+        else:
+            v_base = (
+                v_pre + f"color=c=black:s=1080x1920:r=30:d={d_str}[bg];"
+                f"[vraw]scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920:(iw-1080)*{cx:.2f}:(ih-1920)*{cy:.2f},{sharp}[v1];"
+                "[bg][v1]overlay=0:0:eof_action=repeat[vcomp]"
+            )
     elif st == "06_classic_meme":
-        v_base = (
-            v_pre + f"color=c=white:s=1080x1920:r=30:d={d_str}[bg];"
-            f"[vraw]scale=1080:1410:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1410:(iw-1080)*{cx:.2f}:(ih-1410)*{cy:.2f},{sharp}[v1];"
-            "[bg][v1]overlay=0:510:eof_action=repeat[vcomp]"
-        )
+        if has_game_cam:
+            v_base = stack_uncropped_game_cam("#0B0C10", gy=455, gh=608, cy_pos=1069, ch=595)
+        else:
+            v_base = (
+                v_pre + f"color=c=white:s=1080x1920:r=30:d={d_str}[bg];"
+                f"[vraw]scale=1080:1410:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1410:(iw-1080)*{cx:.2f}:(ih-1410)*{cy:.2f},{sharp}[v1];"
+                "[bg][v1]overlay=0:510:eof_action=repeat[vcomp]"
+            )
     elif st == "07_deadpan_quote":
-        cam_crop = cfg.get("cam_crop", "iw*0.28:ih*0.30:iw*0.012:ih*0.68")
-        v_base = (
-            v_pre + f"color=c=black:s=1080x1920:r=30:d={d_str}[bg];"
-            "[vraw]split=2[va][vb];"
-            f"[va]scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920:(iw-1080)*{cx:.2f}:(ih-1920)*{cy:.2f},{sharp}[vmain];"
-            f"[vb]crop={cam_crop},scale=380:340:force_original_aspect_ratio=increase:flags=lanczos,crop=380:340,{sharp}[vcam];"
-            "[bg][vmain]overlay=0:0:eof_action=repeat[vtmp];[vtmp][vcam]overlay=590:1245:eof_action=repeat[vcomp]"
-        )
+        if has_game_cam:
+            v_base = stack_uncropped_game_cam("#0B0C10", gy=385, gh=608, cy_pos=999, ch=665)
+        else:
+            cam_crop = cfg.get("cam_crop", "iw*0.28:ih*0.30:iw*0.012:ih*0.68")
+            v_base = (
+                v_pre + f"color=c=black:s=1080x1920:r=30:d={d_str}[bg];"
+                "[vraw]split=2[va][vb];"
+                f"[va]scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920:(iw-1080)*{cx:.2f}:(ih-1920)*{cy:.2f},{sharp}[vmain];"
+                f"[vb]crop={cam_crop},scale=380:340:force_original_aspect_ratio=increase:flags=lanczos,crop=380:340,{sharp}[vcam];"
+                "[bg][vmain]overlay=0:0:eof_action=repeat[vtmp];[vtmp][vcam]overlay=590:1245:eof_action=repeat[vcomp]"
+            )
 
     # Layer order: video -> timed popups -> static overlay (headers + WM always on top!) -> hook card (Style 01) -> subtitles
     cur_v = "[vcomp]"
@@ -722,7 +826,7 @@ def render_single(cfg: dict, defaults: dict):
         "-movflags", "+faststart",
         out_mp4,
     ]
-    print(f">>> RENDER {cid} ({st}, HD CRF 17, hook={hook_mode} {hook_dur:.2f}s, popups={len(popups_prepared)}, wm={'yes' if wm_full else 'none'} -> {total_dur:.2f}s)")
+    print(f">>> RENDER {cid} ({st}, HD CRF 17, game_cam={'yes' if has_game_cam else 'no'}, sfx={len(sfx_inputs)}, hook={hook_mode} {hook_dur:.2f}s, popups={len(popups_prepared)}, wm={'yes' if wm_full else 'none'} -> {total_dur:.2f}s)")
     subprocess.run(cmd, check=True)
     print(f"    OK: {out_mp4} ({os.path.getsize(out_mp4)//1024} KB)")
 
