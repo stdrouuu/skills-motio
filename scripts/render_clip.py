@@ -698,15 +698,17 @@ def render_single(cfg: dict, defaults: dict):
     cy = float(cfg.get("crop_y", 0.45))
     bg_mode = str(cfg.get("bg_mode", defaults.get("bg_mode", "solid"))).lower()  # "solid" | "blur"
     blur_sigma = float(cfg.get("bg_blur_sigma", defaults.get("bg_blur_sigma", 6.0)))
-    blur_dim = float(cfg.get("bg_blur_dim", defaults.get("bg_blur_dim", 0.38)))
+    blur_dim = float(cfg.get("bg_blur_dim", defaults.get("bg_blur_dim", 0.26)))
+    blur_sat = float(cfg.get("bg_blur_sat", defaults.get("bg_blur_sat", 1.45)))
     sharp = "unsharp=3:3:0.35:3:3:0.0"
 
     def blur_bg_filter(src_lbl: str, bg_crop: str = "") -> str:
-        # Fast silky ambient blur from active frame region + dark tint for clean foreground contrast
+        # Fast silky vibrant ambient blur from active frame region + subtle dark tint for contrast
         cf = f"crop={bg_crop}," if bg_crop else "crop=iw:ih*0.76:0:ih*0.06,"
         return (
             f"[{src_lbl}]{cf}scale=180:320:force_original_aspect_ratio=increase,crop=180:320,"
             f"gblur=sigma={blur_sigma:.1f},scale=1080:1920:flags=bilinear,"
+            f"eq=saturation={blur_sat:.2f}:contrast=1.08,"
             f"drawbox=x=0:y=0:w=1080:h=1920:color=black@{blur_dim:.2f}:t=fill[bg];"
         )
 
