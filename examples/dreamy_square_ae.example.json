@@ -1,0 +1,40 @@
+{
+  "out_dir": "./output_style2",
+  "watermark_png": null,
+  "vignette_strength": 0.13,
+  "edits": [
+    {
+      "name": "01_example_dreamy_square_ae",
+      "audio": "./work/track.wav",
+      "audio_start": 15.50,
+      "duration": 13.00,
+      "intro_end": 2.833,
+      "phrase2_start": 7.407,
+      "end_fade_start": 12.40,
+      "grading": {
+        "exposure": 0.028,
+        "contrast": 0.945,
+        "black_lift": 0.042,
+        "saturation": 1.04,
+        "glow_strength": 0.30,
+        "soft_bloom": 0.135,
+        "tint_shadow": [-0.012, 0.010, 0.034],
+        "tint_highlight": [0.020, 0.008, 0.014]
+      },
+      "segments": [
+        {"src": "./sources/fancam_a.mp4", "src_start": 5.2, "src_span": 1.18, "out_start": 0.000, "out_end": 1.729, "framing": "square_crop", "zoom": 1.24, "y_bias": 0.10, "velocity": "intro_graph", "cam": "hold", "tr_in": "none"},
+        {"src": "./sources/group_wide.mp4", "src_start": 3.3, "src_span": 0.75, "out_start": 1.729, "out_end": 2.833, "framing": "wide_group", "velocity": "intro_graph", "cam": "hold", "tr_in": "ghost_morph"},
+        {"src": "./sources/fancam_b.mp4", "src_start": 11.1, "src_span": 0.54, "out_start": 2.833, "out_end": 3.415, "framing": "square_crop", "zoom": 1.30, "y_bias": 0.08, "velocity": "quick_graph", "cam": "in", "tr_in": "spin_whip", "blur_in": 28.0, "ripple_in": 26.0, "flash_in": 0.36, "prism_in": 0.028},
+        {"src": "./sources/fancam_a.mp4", "src_start": 17.5, "src_span": 1.09, "out_start": 3.415, "out_end": 4.580, "framing": "square_crop", "zoom": 1.24, "y_bias": 0.10, "velocity": "ae_graph", "cam": "out", "tr_in": "whip_right", "blur_in": 24.0, "flash_in": 0.30, "prism_in": 0.020},
+        {"src": "./sources/fancam_b.mp4", "src_start": 14.0, "src_span": 0.50, "out_start": 4.580, "out_end": 5.120, "framing": "square_crop", "zoom": 1.32, "y_bias": 0.08, "velocity": "quick_graph", "cam": "in", "tr_in": "zoom_out_through", "blur_in": 24.0, "ripple_in": 22.0},
+        {"src": "./sources/fancam_a.mp4", "src_start": 32.9, "src_span": 1.10, "out_start": 5.120, "out_end": 6.294, "framing": "square_crop", "zoom": 1.24, "y_bias": 0.10, "velocity": "ae_graph", "cam": "out", "tr_in": "zoom_in_through", "scrapbook": true, "scrapbook_tilt": 4.6, "scrapbook_flip": false},
+        {"src": "./sources/fancam_b.mp4", "src_start": 16.5, "src_span": 1.05, "out_start": 6.294, "out_end": 7.407, "framing": "square_crop", "zoom": 1.32, "y_bias": 0.08, "velocity": "ae_graph", "cam": "in", "tr_in": "ghost_morph"},
+        {"src": "./sources/fancam_a.mp4", "src_start": 35.5, "src_span": 0.55, "out_start": 7.407, "out_end": 8.008, "framing": "square_crop", "zoom": 1.24, "y_bias": 0.10, "velocity": "quick_graph", "cam": "out", "tr_in": "spin_whip", "blur_in": 28.0, "flash_in": 0.36, "prism_in": 0.028},
+        {"src": "./sources/fancam_b.mp4", "src_start": 24.4, "src_span": 1.05, "out_start": 8.008, "out_end": 9.122, "framing": "square_crop", "zoom": 1.30, "y_bias": 0.08, "velocity": "ae_graph", "cam": "in", "tr_in": "whip_up"},
+        {"src": "./sources/fancam_a.mp4", "src_start": 10.7, "src_span": 0.54, "out_start": 9.122, "out_end": 9.704, "framing": "square_crop", "zoom": 1.26, "y_bias": 0.10, "velocity": "quick_graph", "cam": "out", "tr_in": "whip_left"},
+        {"src": "./sources/fancam_a.mp4", "src_start": 38.2, "src_span": 1.06, "out_start": 9.704, "out_end": 10.827, "framing": "square_crop", "zoom": 1.26, "y_bias": 0.10, "velocity": "ae_graph", "cam": "in", "tr_in": "zoom_in_through", "scrapbook": true, "scrapbook_tilt": -4.6, "scrapbook_flip": true},
+        {"src": "./sources/group_wide.mp4", "src_start": 14.0, "src_span": 2.02, "out_start": 10.827, "out_end": 13.000, "framing": "wide_group", "velocity": "ae_graph", "cam": "out", "tr_in": "zoom_out_through"}
+      ]
+    }
+  ]
+}

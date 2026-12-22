@@ -4,9 +4,10 @@ description: >-
   Universal HD vertical clipping & aesthetic velocity-edit workflow (TikTok/Reels/Shorts)
   for any creator, VOD, podcast, K-pop/fan-edit, personal channel, agency, or Motion Klip
   campaign. Ships 8 vertical clipping frames (7 proven clip styles + Safe Zone spec at 30fps)
-  and an expandable Edit Styles system (Style 01: Soft Dreamy Velocity at 60fps with
-  bidirectional DIS optical flow, RSMB shutter blur, radial ripple + HDR hexagonal camera
-  lens blur, alternating zoom/pan/tilt, Polaroid scrapbook pops, and Pro-Mist grading).
+  and an expandable Edit Styles system (Style 01: Soft Dreamy Velocity full-bleed 9:16;
+  Style 02: Dreamy Square AE Speed-Graph 1:1 in black 9:16 with 85%-ease fast-slow graphs,
+  7-tap optical-flow RSMB Pro, 2-clip seamless whip-pans, 9-tap radial/spin blur, ghost_morph,
+  chromatic prism, HDR hex lens blur, Polaroid pops, and extra-dreamy Pro-Mist grading at 60fps).
   Auto-activates Motion Klip Discord campaign audit whenever Motion Klip is mentioned.
   Enforces strict HD 1080x1920 CRF 17 rendering, mandatory visual/audio QC, and concise
   token-saving chat responses without sacrificing final output quality. Use whenever the
@@ -35,7 +36,7 @@ Unless the user already specified everything in their prompt, run 1 concise `ask
 
 1. **Project mode & source video:**
    - `(Recommended) Clipping Mode — 7 Vertical Clip Styles + Safe Zone (30fps VOD/podcast/gaming clips with hooks & subtitles)`
-   - `Edit Style Mode — Style 01: Soft Dreamy Velocity (60fps beat-synced aesthetic/K-pop/highlight edits with optical flow, ripple, HDR lens blur & scrapbook accents)`
+   - `Edit Style Mode — Style 01: Soft Dreamy Velocity (full 9:16 60fps) or Style 02: Dreamy Square AE Speed-Graph (1:1 in black 9:16 60fps with 7-tap Flow-RSMB & 2-clip AE whip-pans)`
    - `Motion Klip campaign (auto-check rules, official watermark & hashtags in Discord — supports both Clipping & Edit Style modes)`
    - `Audit Discord Motion Klip first to find promising campaigns`
 2. **Watermark / Logo:**
@@ -164,7 +165,21 @@ Reference [edit-styles-guide.md](./references/edit-styles-guide.md) and [master-
    ```powershell
    python "<skill_dir>\scripts\render_dreamy_velocity.py" --config "<work_dir>\edit_config.json"
    ```
-4. **Iterate 1 Prototype First (Recommended for New Styles/Songs):** Render 1 prototype edit, verify motion/blur/member accuracy visually, then batch-render remaining edits.
+### Style `02` — Dreamy Square AE Speed-Graph (`02_dreamy_square_ae`)
+1. **Lock Exact `±5ms` Kick/Drum Beat Grid** via [analyze_beats.py](./scripts/analyze_beats.py) (default BPM-lock mode):
+   ```powershell
+   python "<skill_dir>\scripts\analyze_beats.py" --audio "<track.wav_or_mp4>" --start <s0> --end <s1>
+   ```
+   - Mix **2-beat lush phrases (`~0.95–1.15s`)** with **1-beat snappy hits (`~0.47–0.58s`)** locked to the song's strongest kick/bass drops so the fast-into-slow AE speed graph breathes naturally (never cut mechanically on every single beat).
+2. **Render with [render_dreamy_square_ae.py](./scripts/render_dreamy_square_ae.py)** (see [dreamy_square_ae.example.json](./examples/dreamy_square_ae.example.json)):
+   - **Square `1080×1080` in Pure Black `9:16` (`Y: 310–1390`):** Leaves a clean `~35px` black breathing gap directly above the optional bottom Safe Zone watermark (`Y: 1425–1570`). Use `"framing": "wide_group"` for uncropped wide group shots.
+   - **True AE Speed Graph + 7-Tap Flow-RSMB Pro:** Velocity melts smoothly from `3.20×` fast burst -> `0.22×` liquid DIS optical-flow slow-mo -> `2.55×` fast exit (`src_span ≈ 0.92–0.94 × seg_dur`), with 7-tap motion-vector RSMB smearing along live optical flow vectors.
+   - **Creative Seamless Transitions:** True 2-clip beat-centered Whip-Pans (`whip_right/left/up/down`, `0.30s` sweep, up to `108px` directional blur — zero mirror-twin seams), momentum-matched `zoom_in_through` / `zoom_out_through` & `spin_whip` (9-tap radial+rotational blur + 5-frame cross-tail), `0.28s` double-exposure `ghost_morph`, subtle radial chromatic prism, HDR hex lens blur (`24–28px`), radial ripple, and tilted square Polaroid pops (`"scrapbook": true` on `>= 0.72s` close-ups only).
+   - **Extra-Dreamy Pro-Mist Grading:** Lifted pastel blacks (`0.042`), `contrast: 0.945`, `glow_strength: 0.30`, `soft_bloom: 0.135`.
+   ```powershell
+   python "<skill_dir>\scripts\render_dreamy_square_ae.py" --config "<work_dir>\style02_config.json"
+   ```
+3. **Iterate 1 Prototype First (Mandatory for New Styles/Songs):** Render 1 prototype edit, verify motion/blur/beat lock/member accuracy visually, then batch-render remaining edits in parallel.
 
 ---
 
