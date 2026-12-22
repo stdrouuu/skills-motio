@@ -692,15 +692,39 @@ def render_single(cfg: dict, defaults: dict):
             f"[{scene_idx}:v]fps=30,tpad=stop_duration={outro_pad:.2f}:stop_mode=clone,setpts=PTS-STARTPTS[vraw];"
         )
 
-    # HD Lanczos scaling + full uncropped 16:9 gameplay + crisp facecam when game_crop/cam_crop provided
+    # HD Lanczos scaling + full uncropped 16:9 gameplay + crisp facecam + solid/blur background
     st = cfg["style"]
     cx = float(cfg.get("crop_x", 0.45))
     cy = float(cfg.get("crop_y", 0.45))
+    bg_mode = str(cfg.get("bg_mode", defaults.get("bg_mode", "solid"))).lower()  # "solid" | "blur"
+    blur_sigma = float(cfg.get("bg_blur_sigma", defaults.get("bg_blur_sigma", 6.0)))
     sharp = "unsharp=3:3:0.35:3:3:0.0"
+
+    def blur_bg_filter(src_lbl: str) -> str:
+        # Fast silky ambient blur (downscale -> gblur -> bilinear upscale -> subtle dim)
+        return (
+            f"[{src_lbl}]scale=180:320:force_original_aspect_ratio=increase,crop=180:320,"
+            f"gblur=sigma={blur_sigma:.1f},scale=1080:1920:flags=bilinear,eq=brightness=-0.05:saturation=1.08[bg];"
+        )
 
     def stack_uncropped_game_cam(bg_col: str, gy: int, gh: int, cy_pos: int, ch: int):
         gc = cfg.get("game_crop", "iw:ih:0:0")
         cc = cfg.get("cam_crop")
+        if bg_mode == "blur":
+            if cc:
+                return (
+                    v_pre + "[vraw]split=3[vbg][va][vb];" + blur_bg_filter("vbg") +
+                    f"[va]crop={gc},scale=1080:{gh}:force_original_aspect_ratio=decrease:flags=lanczos[vgame];"
+                    f"[vb]crop={cc},scale=1080:{ch}:force_original_aspect_ratio=increase:flags=lanczos,"
+                    f"crop=1080:{ch}:(iw-1080)*0.45:(ih-{ch})*0.35,{sharp}[vcam];"
+                    f"[bg][vgame]overlay=(W-w)/2:{gy}+({gh}-h)/2:eof_action=repeat[vtmp];"
+                    f"[vtmp][vcam]overlay=0:{cy_pos}:eof_action=repeat[vcomp]"
+                )
+            return (
+                v_pre + "[vraw]split=2[vbg][va];" + blur_bg_filter("vbg") +
+                f"[va]crop={gc},scale=1080:{gh}:force_original_aspect_ratio=decrease:flags=lanczos[vgame];"
+                f"[bg][vgame]overlay=(W-w)/2:{gy}+({gh}-h)/2:eof_action=repeat[vcomp]"
+            )
         if cc:
             return (
                 v_pre + f"color=c={bg_col}:s=1080x1920:r=30:d={d_str}[bg];"
@@ -722,6 +746,13 @@ def render_single(cfg: dict, defaults: dict):
     if st == "01_story_card":
         if has_game_cam:
             v_base = stack_uncropped_game_cam("#0C0D10", gy=410, gh=608, cy_pos=1024, ch=620)
+        elif bg_mode == "blur":
+            v_base = (
+                v_pre + "[vraw]split=2[vbg][va];" + blur_bg_filter("vbg") +
+                "[va]crop=iw*0.94:ih*0.725:iw*0.03:ih*0.275,"
+                "scale=1080:740:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:740:(iw-1080)/2:(ih-740)*0.42[v1];"
+                "[bg][v1]overlay=0:490:eof_action=repeat[vcomp]"
+            )
         else:
             v_base = (
                 v_pre + f"color=c=#0C0D10:s=1080x1920:r=30:d={d_str}[bg];"
@@ -733,12 +764,19 @@ def render_single(cfg: dict, defaults: dict):
         gc02 = cfg.get("game_crop")
         if gc02 or cfg.get("keep_full_frame", True):
             c_f = f"crop={gc02}," if gc02 else ""
-            v_base = (
-                v_pre + f"color=c=black:s=1080x1920:r=30:d={d_str}[bg];"
-                f"[vraw]{c_f}scale=1080:608:force_original_aspect_ratio=decrease:flags=lanczos,"
-                "pad=1080:608:(ow-iw)/2:(oh-ih)/2:color=black[v1];"
-                "[bg][v1]overlay=0:650:eof_action=repeat[vcomp]"
-            )
+            if bg_mode == "blur":
+                v_base = (
+                    v_pre + "[vraw]split=2[vbg][va];" + blur_bg_filter("vbg") +
+                    f"[va]{c_f}scale=1080:608:force_original_aspect_ratio=decrease:flags=lanczos[v1];"
+                    "[bg][v1]overlay=(W-w)/2:650+(608-h)/2:eof_action=repeat[vcomp]"
+                )
+            else:
+                v_base = (
+                    v_pre + f"color=c=black:s=1080x1920:r=30:d={d_str}[bg];"
+                    f"[vraw]{c_f}scale=1080:608:force_original_aspect_ratio=decrease:flags=lanczos,"
+                    "pad=1080:608:(ow-iw)/2:(oh-ih)/2:color=black[v1];"
+                    "[bg][v1]overlay=0:650:eof_action=repeat[vcomp]"
+                )
         else:
             v_base = (
                 v_pre + f"color=c=black:s=1080x1920:r=30:d={d_str}[bg];"
@@ -826,7 +864,7 @@ def render_single(cfg: dict, defaults: dict):
         "-movflags", "+faststart",
         out_mp4,
     ]
-    print(f">>> RENDER {cid} ({st}, HD CRF 17, game_cam={'yes' if has_game_cam else 'no'}, sfx={len(sfx_inputs)}, hook={hook_mode} {hook_dur:.2f}s, popups={len(popups_prepared)}, wm={'yes' if wm_full else 'none'} -> {total_dur:.2f}s)")
+    print(f">>> RENDER {cid} ({st}, HD CRF 17, bg={bg_mode}, game_cam={'yes' if has_game_cam else 'no'}, sfx={len(sfx_inputs)}, hook={hook_mode} {hook_dur:.2f}s, popups={len(popups_prepared)}, wm={'yes' if wm_full else 'none'} -> {total_dur:.2f}s)")
     subprocess.run(cmd, check=True)
     print(f"    OK: {out_mp4} ({os.path.getsize(out_mp4)//1024} KB)")
 
