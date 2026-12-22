@@ -718,7 +718,7 @@ def render_single(cfg: dict, defaults: dict):
                     f"[va]crop={gc},scale=1080:{gh}:force_original_aspect_ratio=decrease:flags=lanczos[vgame];"
                     f"[vb]crop={cc},scale=1080:{ch}:force_original_aspect_ratio=increase:flags=lanczos,"
                     f"crop=1080:{ch}:(iw-1080)*0.45:(ih-{ch})*0.35,{sharp}[vcam];"
-                    f"[bg][vgame]overlay=(W-w)/2:{gy}+({gh}-h)/2:eof_action=repeat[vtmp];"
+                    f"[bg][vgame]overlay=(W-w)/2:{gy}+{gh}-h:eof_action=repeat[vtmp];"
                     f"[vtmp][vcam]overlay=0:{cy_pos}:eof_action=repeat[vcomp]"
                 )
             return (
@@ -730,11 +730,10 @@ def render_single(cfg: dict, defaults: dict):
             return (
                 v_pre + f"color=c={bg_col}:s=1080x1920:r=30:d={d_str}[bg];"
                 "[vraw]split=2[va][vb];"
-                f"[va]crop={gc},scale=1080:{gh}:force_original_aspect_ratio=decrease:flags=lanczos,"
-                f"pad=1080:{gh}:(ow-iw)/2:(oh-ih)/2:color={bg_col}[vgame];"
+                f"[va]crop={gc},scale=1080:{gh}:force_original_aspect_ratio=decrease:flags=lanczos[vgame];"
                 f"[vb]crop={cc},scale=1080:{ch}:force_original_aspect_ratio=increase:flags=lanczos,"
                 f"crop=1080:{ch}:(iw-1080)*0.45:(ih-{ch})*0.35,{sharp}[vcam];"
-                f"[bg][vgame]overlay=0:{gy}:eof_action=repeat[vtmp];"
+                f"[bg][vgame]overlay=(W-w)/2:{gy}+{gh}-h:eof_action=repeat[vtmp];"
                 f"[vtmp][vcam]overlay=0:{cy_pos}:eof_action=repeat[vcomp]"
             )
         return (
