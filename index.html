@@ -53,6 +53,8 @@ button{font:inherit;color:inherit}
 ::selection{background:var(--accent);color:var(--on-accent)}
 .wrap{width:min(1200px,100% - 40px);margin-inline:auto}
 .mono{font-family:var(--mono);font-size:.78rem;letter-spacing:.02em}
+code{font-family:var(--mono);font-size:.88em;color:var(--ink);background:light-dark(#e3e1d8,#24262d);border:1px solid light-dark(rgb(17 18 22/.14),rgb(243 242 237/.16));padding:1.5px 6px;border-radius:6px}
+pre code{background:none;border:0;padding:0;border-radius:0;font-size:inherit}
 .muted{color:var(--muted)}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .skip{position:absolute;left:12px;top:-60px;z-index:100;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:var(--r-ctl)}
@@ -74,7 +76,7 @@ button{font:inherit;color:inherit}
 header.site{position:sticky;top:0;z-index:50;background:color-mix(in oklab,var(--bg) 86%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
 .nav{display:flex;align-items:center;gap:20px;height:64px}
 .brand{display:inline-flex;align-items:center;text-decoration:none;min-height:44px;flex:0 0 auto}
-.brand img{height:30px;width:auto}
+.brand img{height:30px;width:auto;transform:translateY(-1px)}
 .logo-light,.logo-dark{display:none}
 :root .logo-light{display:block}
 @media (prefers-color-scheme:dark){:root .logo-light{display:none}:root .logo-dark{display:block}}
@@ -102,17 +104,28 @@ header.site{position:sticky;top:0;z-index:50;background:color-mix(in oklab,var(-
 @media (max-width:880px){.nav-links,.gh-text{display:none}.menu-btn{display:inline-grid}}
 
 /* Hero */
-.hero{padding:72px 0 0;text-align:center}
-.hero h1{margin:0 auto;max-width:15ch;font-size:clamp(2.5rem,7.4vw,5.9rem);line-height:1.02;letter-spacing:-.045em;font-weight:580;text-wrap:balance}
-.slot{display:inline-block;position:relative;width:.62em;height:1.05em;vertical-align:-.16em;margin:0 .06em;border-radius:.11em;overflow:hidden;background:var(--bg-2);box-shadow:0 0 0 .025em var(--line-2)}
+.hero{padding:64px 0 0;text-align:center}
+.hero-by{display:inline-flex;align-items:center;gap:6px;margin-bottom:20px;font-size:.94rem;color:var(--muted);text-decoration:none}
+.hero-by strong{color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:3px;transition:text-decoration-color .15s,color .15s}
+.hero-by span{display:inline-block;transition:transform .16s var(--ease-out),color .15s}
+.hero-by:hover strong{text-decoration-color:var(--ink)}
+.hero-by:hover span{transform:translate(2px,-2px);color:var(--ink)}
+.hero h1{margin:0 auto;max-width:15ch;font-size:clamp(2.5rem,7.4vw,5.9rem);line-height:1.02;letter-spacing:-.045em;font-weight:500;text-wrap:balance}
+.slot{display:inline-block;position:relative;width:.46em;height:.82em;vertical-align:-.10em;margin:0 .05em;border-radius:.09em;overflow:hidden;background:var(--bg-2);box-shadow:0 0 0 .02em var(--line-2)}
 .slot.l{rotate:-5deg}.slot.r{rotate:4deg}
 .slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;filter:blur(6px);scale:1.15;transition:opacity .5s var(--ease-out),filter .5s var(--ease-out),scale .6s var(--ease-out)}
 .slot img.on{opacity:1;filter:none;scale:1}
-.slot::after{content:"";position:absolute;top:8%;bottom:8%;left:56%;width:.035em;min-width:2px;background:var(--accent);border-radius:2px}
+
 .hero .lede{max-width:60ch;margin:26px auto 0;font-size:clamp(1.02rem,1.6vw,1.18rem);color:var(--muted);text-wrap:pretty}
-.hero .lede code{font-family:var(--mono);font-size:.9em;color:var(--ink);background:var(--bg-2);padding:2px 6px;border-radius:6px}
+.hero .lede code{color:var(--ink)}
 .cta{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:30px}
-.copy-cmd{font-family:var(--mono);font-size:.84rem}
+.copy-cmd{font-family:var(--mono);font-size:.86rem;border-radius:999px;padding:0 6px 0 20px;min-height:46px;gap:14px;background:var(--ink);color:var(--bg);border:1px solid var(--ink);font-weight:500;white-space:nowrap;max-width:100%}
+@media (max-width:480px){.copy-cmd{font-size:clamp(.66rem,3.1vw,.78rem);padding:0 5px 0 14px;min-height:42px;gap:8px}.copy-cmd .copy-badge{width:30px;height:30px}}
+.copy-cmd b{font-weight:700;color:var(--bg)}
+.copy-cmd .copy-badge{width:34px;height:34px;border-radius:50%;background:color-mix(in oklab,var(--bg) 16%,transparent);display:inline-grid;place-items:center;color:var(--bg);flex:0 0 auto;transition:background-color .15s,color .15s}
+.copy-cmd:hover{background:var(--ink);border-color:var(--ink);opacity:.92}
+.copy-cmd:hover .copy-badge{background:color-mix(in oklab,var(--bg) 24%,transparent)}
+.copy-cmd.copied .copy-badge{color:#22a06b}
 .status{min-height:1.4em;margin-top:10px;font-size:.85rem;color:var(--muted)}
 
 .strip-wrap{position:relative;margin-top:56px;overflow:hidden;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:pan-y;mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
@@ -130,17 +143,17 @@ header.site{position:sticky;top:0;z-index:50;background:color-mix(in oklab,var(-
 
 /* Section heads */
 section{scroll-margin-top:80px}
-.sec{padding:120px 0 0}
+.sec{padding:160px 0 0}
 .sec-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 48px;align-items:end;margin-bottom:36px}
 .label{display:none}
-h2::before{content:"";display:inline-block;width:.11em;height:.78em;background:var(--accent);border-radius:2px;vertical-align:middle;margin-right:.28em;transform:translateY(-.05em)}
-h2{margin:0;font-size:clamp(2rem,4.4vw,3.4rem);line-height:1.04;letter-spacing:-.04em;font-weight:580;text-wrap:balance}
-h3{margin:0;font-size:1.08rem;letter-spacing:-.01em;font-weight:650}
+h2::before{content:"";display:inline-block;width:.11em;height:.78em;background:light-dark(#d4a000,var(--accent));border-radius:2px;vertical-align:middle;margin-right:.28em;transform:translateY(-.05em)}
+h2{margin:0;color:light-dark(#1e1f23,#dcdee3);font-size:clamp(2rem,4.4vw,3.4rem);line-height:1.04;letter-spacing:-.04em;font-weight:500;text-wrap:balance}
+h3{margin:0;font-size:1.08rem;letter-spacing:-.01em;font-weight:560}
 .sec-head p{margin:0;color:var(--muted);max-width:52ch;text-wrap:pretty}
-@media (max-width:760px){.sec-head{grid-template-columns:1fr}.sec{padding-top:88px}}
+@media (max-width:760px){.sec-head{grid-template-columns:1fr}.sec{padding-top:112px}}
 
 /* Gallery toolbar */
-.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--card);margin-bottom:20px}
+.toolbar{display:inline-flex;flex-wrap:wrap;gap:10px;align-items:center;padding:6px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--card);margin-bottom:20px}
 .seg{display:inline-flex;flex-wrap:wrap;max-width:100%;gap:4px;padding:4px;border-radius:12px;background:var(--bg-2)}
 .seg button{white-space:nowrap;min-height:40px;padding:0 14px;border:0;border-radius:9px;background:transparent;font-size:.88rem;font-weight:550;color:var(--muted)}
 .seg button:hover{color:var(--ink)}
@@ -215,7 +228,7 @@ dialog[open]{animation:dlg-in .28s var(--ease-out)}
 .toggle input{appearance:none;width:40px;height:24px;border-radius:12px;background:var(--line-2);position:relative;margin:0;transition:background-color .2s;grid-row:span 2}
 .toggle input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgb(0 0 0/.3);transition:translate .22s var(--ease-out)}
 .toggle input:checked{background:var(--ink)}
-.toggle input:checked::after{translate:16px 0}
+.toggle input:checked::after{translate:16px 0;background:var(--bg);box-shadow:none}
 .toggle input:focus-visible{outline:none}
 .toggle b{font-weight:600;font-size:.95rem}
 .toggle small{grid-column:2;color:var(--muted);font-size:.83rem;line-height:1.4}
@@ -229,7 +242,7 @@ dialog[open]{animation:dlg-in .28s var(--ease-out)}
 .panel-top{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
 .readout{font-family:var(--mono);text-align:right}
 .readout strong{display:block;font-size:2.4rem;line-height:1;letter-spacing:-.02em;font-family:var(--sans);font-weight:700;font-variant-numeric:tabular-nums}
-.graph{width:100%;height:auto;display:block}
+.graph{width:100%;height:auto;display:block;margin-block:auto}
 .graph text{font-family:var(--mono);font-size:11px;fill:#a3a3aa}
 .scrub{display:flex;align-items:center;gap:12px}
 .scrub input{flex:1;accent-color:#f5cf00;min-height:44px}
@@ -259,7 +272,7 @@ dialog[open]{animation:dlg-in .28s var(--ease-out)}
 .phases{list-style:none;margin:0;padding:0;border-left:1px solid var(--line-2)}
 .phases li{position:relative;padding:0 0 44px 32px}
 .phases li:last-child{padding-bottom:0}
-.phases li::before{content:"";position:absolute;left:-5px;top:6px;width:9px;height:9px;border-radius:2px;background:var(--bg);box-shadow:0 0 0 1.5px var(--ink)}
+.phases li::before{content:"";position:absolute;left:-5px;top:6px;width:9px;height:9px;border-radius:2px;background:var(--muted)}
 .phases li:first-child::before{background:var(--accent);box-shadow:0 0 0 1.5px var(--accent)}
 .phases .mono{color:var(--muted)}
 .phases h3{font-size:1.3rem;margin:4px 0 8px;letter-spacing:-.02em}
@@ -274,17 +287,21 @@ pre.cmd{margin:14px 0 0;padding:14px 16px;border-radius:12px;background:var(--bg
 /* Install */
 .install{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:18px}
 .tabs-box{border:1px solid var(--line-2);border-radius:20px;background:var(--card);overflow:hidden}
-[role=tablist]{display:flex;gap:4px;padding:8px;border-bottom:1px solid var(--line);overflow-x:auto}
+[role=tablist]{display:flex;align-items:center;gap:4px;padding:8px 12px;border-bottom:1px solid var(--line);overflow-x:auto}
+.win-dots{display:inline-flex;align-items:center;gap:6px;margin-right:10px;flex:0 0 auto}
+.win-dots i{width:10px;height:10px;border-radius:50%;display:block;background:var(--line-2)}
 [role=tab]{min-height:40px;padding:0 14px;border:0;border-radius:9px;background:transparent;font-weight:550;font-size:.9rem;color:var(--muted);white-space:nowrap}
 [role=tab]:hover{color:var(--ink)}
-[role=tab][aria-selected=true]{background:var(--bg-2);color:var(--ink)}
+[role=tab][aria-selected=true]{background:var(--bg-2);color:var(--ink);position:relative}
+[role=tab][aria-selected=true]::after{content:"";position:absolute;left:12px;right:12px;bottom:2px;height:2px;border-radius:2px;background:var(--ink)}
 [role=tabpanel]{padding:20px}
 .code-row{display:flex;gap:10px;align-items:flex-start;margin-bottom:12px}
 .code-row pre{flex:1;margin:0;padding:12px 14px;border-radius:10px;background:var(--bg-2);overflow-x:auto;font:400 .82rem/1.6 var(--mono)}
 .code-row:last-child{margin-bottom:0}
 .req{border:1px solid var(--line);border-radius:20px;padding:24px;background:var(--bg-2)}
 .req ul{list-style:none;margin:14px 0 0;padding:0}
-.req li{padding:10px 0;border-top:1px solid var(--line);font-size:.93rem}
+.req li{padding:10px 0;border-top:1px solid var(--line);font-size:.93rem;display:flex;align-items:center;gap:12px}
+.req li svg{width:18px;height:18px;flex:0 0 auto;opacity:.85}
 .req li:first-child{border-top:0}
 .req code{font-family:var(--mono);font-size:.85em}
 .prompts{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
@@ -292,6 +309,25 @@ pre.cmd{margin:14px 0 0;padding:14px 16px;border-radius:12px;background:var(--bg
 .prompt p{margin:8px 0 0;font:500 .95rem/1.5 var(--mono);overflow-wrap:anywhere}
 @media (max-width:860px){.install,.prompts{grid-template-columns:1fr}}
 
+.term{border:1px solid var(--line);border-radius:14px;background:var(--bg-2);padding:5px;min-width:0}
+.term-mt{margin-top:14px}
+.term+.term{margin-top:12px}
+.term-hd{display:flex;align-items:center;justify-content:space-between;padding:4px 6px 8px 10px;color:var(--muted);font:500 .8rem/1 var(--sans)}
+.term-hd span{display:inline-flex;align-items:center;gap:7px}
+.term-copy{display:inline-grid;place-items:center;width:28px;height:28px;border:0;border-radius:7px;background:transparent;color:var(--muted);transition:background-color .15s,color .15s}
+.term-copy:hover{background:var(--card);color:var(--ink)}
+.term-copy:active{transform:scale(.94)}
+.term pre{margin:0;padding:13px 16px;border-radius:10px;background:var(--bg);border:1px solid var(--line);overflow-x:auto;font:400 .82rem/1.6 var(--mono);color:var(--ink);scrollbar-width:thin;scrollbar-color:var(--line-2) transparent}
+.term pre::-webkit-scrollbar{height:4px}
+.term pre::-webkit-scrollbar-track{background:transparent}
+.term pre::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:999px}
+.term pre::-webkit-scrollbar-button{display:none}
+.term pre:hover::-webkit-scrollbar-thumb{background:var(--muted)}
+.code-row{display:block;margin-bottom:12px}
+.code-row:last-child{margin-bottom:0}
+.term-copy.copied{color:#22a06b}
+#copyToast{position:fixed;top:20px;left:50%;z-index:120;padding:10px 18px;border-radius:999px;background:var(--ink);color:var(--bg);font:500 .86rem/1 var(--sans);box-shadow:0 10px 30px -10px rgb(0 0 0/.45);opacity:0;pointer-events:none;transform:translate(-50%,-10px) scale(.96);transition:opacity 180ms var(--ease-out),transform 200ms var(--ease-out)}
+#copyToast.show{opacity:1;transform:translate(-50%,0) scale(1)}
 /* Footer */
 footer{margin-top:120px;border-top:1px solid var(--line)}
 .foot-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:48px 32px;padding:56px 0 64px;align-items:start}
@@ -356,10 +392,11 @@ footer{margin-top:120px;border-top:1px solid var(--line)}
 <main id="main">
   <section class="hero" id="top" aria-labelledby="hero-title">
     <div class="wrap">
+      <a class="hero-by" href="https://github.com/stdrouuu" target="_blank" rel="noopener">A skill by <strong>stdrouuu</strong><span aria-hidden="true">↗</span></a>
       <h1 id="hero-title">One long VOD <span class="slot l" data-slot="a" aria-hidden="true"></span> in, vertical clips <span class="slot r" data-slot="b" aria-hidden="true"></span> out.</h1>
       <p class="lede">motio is an agent skill. Type <code>/motio</code> with a video link and your agent finds the moments with a real twist, frames them in a safe-zone clip style or a 60fps velocity edit, then renders 1080×1920 at CRF 17 and checks every file before handing it over.</p>
       <div class="cta">
-        <button class="btn btn-solid copy-cmd" type="button" data-copy="npx skills add stdrouuu/skills-motio"><span class="tick" aria-hidden="true"></span>npx skills add stdrouuu/skills-motio<span class="sr-only"> (copy to clipboard)</span></button>
+        <button class="btn copy-cmd" type="button" data-copy="npx skills add stdrouuu/skills-motio"><span><b>npx</b> skills add stdrouuu/skills-motio</span><span class="copy-badge" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></span><span class="sr-only"> (copy to clipboard)</span></button>
         <a class="btn" href="#styles">Browse the 10 styles</a>
       </div>
       <p class="status" role="status" aria-live="polite" data-status></p>
@@ -382,17 +419,9 @@ footer{margin-top:120px;border-top:1px solid var(--line)}
           <button type="button" data-filter="clip" aria-pressed="false">Clipping · 30fps<span class="n" data-count="clip"></span></button>
           <button type="button" data-filter="edit" aria-pressed="false">Edit · 60fps<span class="n" data-count="edit"></span></button>
         </div>
-        <div class="search">
-          <label for="q"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><span class="sr-only">Search styles</span></label>
-          <input id="q" type="search" placeholder="Search: podcast, gaming, meme" autocomplete="off">
-        </div>
       </div>
       <p class="sr-only" role="status" aria-live="polite" id="resultCount"></p>
       <div class="grid" id="grid"></div>
-      <div class="empty" id="empty">
-        <p>No style matches “<span id="emptyQ"></span>”.</p>
-        <button class="btn btn-sm" type="button" id="clearQ">Clear search</button>
-      </div>
     </div>
   </section>
 
@@ -436,7 +465,7 @@ footer{margin-top:120px;border-top:1px solid var(--line)}
       <div class="edit">
         <div class="panel">
           <div class="panel-top">
-            <div><div class="mono" style="color:#f5cf00">C² VELVET VELOCITY</div><h3 style="margin-top:6px">Speed per segment</h3></div>
+            <div><h3 style="margin-top:6px">Speed per segment</h3></div>
             <div class="readout"><strong id="speedOut">1.18×</strong><span class="mono" id="posOut" style="color:#a3a3aa">0% · beat in</span></div>
           </div>
           <svg class="graph" id="graph" viewBox="0 0 600 250" role="img" aria-labelledby="graphDesc">
@@ -449,13 +478,6 @@ footer{margin-top:120px;border-top:1px solid var(--line)}
             <line id="ph" x1="40" x2="40" y1="14" y2="226" stroke="#f5cf00" stroke-width="2.5" stroke-linecap="round"/>
             <circle id="dot" r="6" fill="#f5cf00" stroke="#121317" stroke-width="3"/>
           </svg>
-          <div class="scrub">
-            <button class="icon-btn" type="button" id="playBtn" aria-pressed="true" aria-label="Pause playhead">
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" id="playIco"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
-            </button>
-            <label class="sr-only" for="scrub">Playhead position</label>
-            <input type="range" id="scrub" min="0" max="1000" value="0">
-          </div>
         </div>
         <div class="stack">
           <h3>Transition and camera stack</h3>
@@ -493,7 +515,6 @@ footer{margin-top:120px;border-top:1px solid var(--line)}
         <li>
           <span class="mono">PHASE 1</span><h3>Hunt the moment, pull HD</h3>
           <p>Reads the transcript and picks tight 18 to 35 second arcs with a twist: plot twist, instant karma, clutch, absurd escalation. Sources below 1080p are rejected.</p>
-          <pre class="cmd">python scripts/vtt_to_subs.py download --url "&lt;VIDEO_URL&gt;" --out-dir ./work --lang en</pre>
         </li>
         <li>
           <span class="mono">PHASE 2</span><h3>Editorial rules</h3>
@@ -506,12 +527,10 @@ footer{margin-top:120px;border-top:1px solid var(--line)}
         <li>
           <span class="mono">PHASE 3</span><h3>Render</h3>
           <p>H.264 High@4.2, CRF 17, Lanczos scaling, light sharpening on upscaled panes. 30fps for clips, 60fps for edit styles.</p>
-          <pre class="cmd">python scripts/render_clip.py --config ./work/batch_config.json</pre>
         </li>
         <li>
           <span class="mono">PHASE 4</span><h3>QC before delivery</h3>
           <p>Checks resolution, frame rate, frame count, bitrate and loudness (peak at or below -0.5 dB), then builds a contact sheet the agent inspects. Failed clips get re-rendered. Captions are saved ready to paste.</p>
-          <pre class="cmd">python scripts/qc_clips.py --dir ./final-videos --out-sheet ./work/qc_contact_sheet.png</pre>
         </li>
       </ol>
     </div>
@@ -526,25 +545,26 @@ footer{margin-top:120px;border-top:1px solid var(--line)}
       <div class="install">
         <div class="tabs-box">
           <div role="tablist" aria-label="Install method">
+            <span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
             <button role="tab" type="button" id="tab-cli" aria-controls="panel-cli" aria-selected="true">skills CLI</button>
             <button role="tab" type="button" id="tab-agy" aria-controls="panel-agy" aria-selected="false" tabindex="-1">Antigravity</button>
           </div>
           <div role="tabpanel" id="panel-cli" aria-labelledby="tab-cli" tabindex="0">
-            <div class="code-row"><pre>npx skills add stdrouuu/skills-motio</pre><button class="btn btn-sm" type="button" data-copy="npx skills add stdrouuu/skills-motio">Copy</button></div>
+            <div class="term"><div class="term-hd"><span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7 9 3 3-3 3m5 0h5"/></svg>Terminal</span><button class="term-copy" type="button" data-copy="npx skills add stdrouuu/skills-motio" aria-label="Copy command"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div><pre>npx skills add stdrouuu/skills-motio</pre></div>
           </div>
           <div role="tabpanel" id="panel-agy" aria-labelledby="tab-agy" tabindex="0" hidden>
-            <div class="code-row"><pre>git clone https://github.com/stdrouuu/skills-motio.git ~/.gemini/config/skills/motio</pre><button class="btn btn-sm" type="button" data-copy="git clone https://github.com/stdrouuu/skills-motio.git ~/.gemini/config/skills/motio">Copy</button></div>
-            <div class="code-row"><pre>pip install -r ~/.gemini/config/skills/motio/requirements.txt</pre><button class="btn btn-sm" type="button" data-copy="pip install -r ~/.gemini/config/skills/motio/requirements.txt">Copy</button></div>
+            <div class="term"><div class="term-hd"><span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7 9 3 3-3 3m5 0h5"/></svg>Terminal</span><button class="term-copy" type="button" data-copy="git clone https://github.com/stdrouuu/skills-motio.git ~/.gemini/config/skills/motio" aria-label="Copy command"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div><pre>git clone https://github.com/stdrouuu/skills-motio.git ~/.gemini/config/skills/motio</pre></div>
+            <div class="term"><div class="term-hd"><span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7 9 3 3-3 3m5 0h5"/></svg>Terminal</span><button class="term-copy" type="button" data-copy="pip install -r ~/.gemini/config/skills/motio/requirements.txt" aria-label="Copy command"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div><pre>pip install -r ~/.gemini/config/skills/motio/requirements.txt</pre></div>
           </div>
           <p class="status" role="status" aria-live="polite" data-status style="padding:0 20px 14px;margin:0"></p>
         </div>
         <div class="req">
           <h3>You need</h3>
           <ul>
-            <li>Python 3.10 or newer</li>
-            <li><code>ffmpeg</code> and <code>ffprobe</code> on PATH</li>
-            <li><code>yt-dlp</code> on PATH</li>
-            <li class="muted">Optional, Windows: Discord Desktop for Motion Klip rule checks</li>
+            <li><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.91 2C7.44 2 7.72 3.94 7.72 3.94l.01 2.01h4.26v.6H6.04S3.2 6.23 3.2 10.72c0 4.49 2.48 4.33 2.48 4.33h1.48v-2.08s-.08-2.48 2.44-2.48h4.2s2.36.04 2.36-2.28V4.38S16.52 2 11.91 2zm-2.34 1.38a.76.76 0 1 1 0 1.52.76.76 0 0 1 0-1.52zm2.52 18.62c4.47 0 4.19-1.94 4.19-1.94l-.01-2.01h-4.26v-.6h5.95s2.84.32 2.84-4.17c0-4.49-2.48-4.33-2.48-4.33h-1.48v2.08s.08 2.48-2.44 2.48h-4.2s-2.36-.04-2.36 2.28v3.83S7.48 22 12.09 22zm2.34-1.38a.76.76 0 1 1 0-1.52.76.76 0 0 1 0 1.52z"/></svg><span>Python 3.10 or newer</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4l-4 4m0 6 10-10h4L7 17m4 0 10-10M15 17l6-6"/></svg><span><code>ffmpeg</code> and <code>ffprobe</code> on PATH</span></li>
+            <li><svg viewBox="0 0 42 20" style="width:24px;height:14px" fill="currentColor" aria-hidden="true"><path d="M2 5.2 6.6 8.5 2 11.8l1.2 1.8 6.4-4.5V7.9L3.2 3.4zm6.4 8.3h5.2v2H8.4z"/><text x="15.5" y="15" font-family="ui-monospace,Consolas,monospace" font-size="14" font-weight="800" font-style="italic" letter-spacing="-0.8">dlp</text></svg><span><code>yt-dlp</code> on PATH</span></li>
+            <li class="muted"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.74 19.74 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.1 13.1 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.292a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg><span>Optional, Windows: Discord Desktop for Motion Klip rule checks</span></li>
           </ul>
         </div>
         <div class="prompts">
@@ -642,12 +662,25 @@ addEventListener("storage",e=>{if(e.key==="color-scheme")meta.content=e.newValue
 document.querySelectorAll("#mnav a").forEach(a=>a.addEventListener("click",()=>$("#mnav").hidePopover?.()));
 
 /* Copy buttons */
+const checkIco='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+const toastEl=()=>document.getElementById("copyToast");let toastT=0;
+function showToast(msg){const el=toastEl();if(!el)return;el.textContent=msg;el.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove("show"),1800);}
 document.addEventListener("click",async e=>{
   const b=e.target.closest("[data-copy]");if(!b)return;
-  const status=b.closest(".tabs-box,.hero")?.querySelector("[data-status]");
-  try{await navigator.clipboard.writeText(b.dataset.copy);if(status)status.textContent="Copied: "+b.dataset.copy;
-    if(b.textContent.trim()==="Copy"){b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1600)}}
-  catch{if(status)status.textContent="Clipboard blocked. Select the command and copy it manually."}
+  const isInstall=!!b.closest("#install,.hero");
+  try{
+    await navigator.clipboard.writeText(b.dataset.copy);
+    showToast(isInstall?"Install command copied":"Command copied");
+    if(b.classList.contains("term-copy")){
+      const prev=b.innerHTML;b.innerHTML=checkIco;b.classList.add("copied");
+      setTimeout(()=>{b.innerHTML=prev;b.classList.remove("copied");},1600);
+    }else if(b.querySelector(".copy-badge")){
+      const badge=b.querySelector(".copy-badge"),prev=badge.innerHTML;badge.innerHTML=checkIco;b.classList.add("copied");
+      setTimeout(()=>{badge.innerHTML=prev;b.classList.remove("copied");},1600);
+    }else if(b.textContent.trim()==="Copy"){
+      b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1600);
+    }
+  }catch{showToast("Clipboard blocked. Copy manually.");}
 });
 
 /* Hero strip + slots */
@@ -711,7 +744,7 @@ function tickSlots(){slotIdx++;document.querySelectorAll("[data-slot]").forEach(
   setTimeout(()=>{const ims=el.querySelectorAll("img");ims.forEach((im,i)=>im.classList.toggle("on",i===slotIdx%ims.length))},k*180)})}
 function setMotion(on){
   motionOn=on;clearInterval(slotTimer);if(on)slotTimer=setInterval(tickSlots,2600);
-  strip.classList.toggle("paused",!on);
+  strip.classList.toggle("paused",!on);document.querySelector(".edit-frames")?.classList.toggle("paused",!on);
   $("#motionBtn").textContent=on?"Pause motion":"Play motion";$("#motionBtn").setAttribute("aria-pressed",String(!on));
   setPlay(on);
 }
@@ -721,17 +754,15 @@ $("#motionBtn").addEventListener("click",()=>setMotion(!motionOn));
 const grid=$("#grid");let filter="all",view=[];
 ["all","clip","edit"].forEach(k=>document.querySelector(`[data-count="${k}"]`).textContent=k==="all"?STYLES.length:STYLES.filter(s=>s.mode===k).length);
 function render(){
-  const q=$("#q").value.trim().toLowerCase();
+  const q="";
   view=STYLES.map((s,i)=>({...s,i})).filter(s=>(filter==="all"||s.mode===filter)&&(!q||(s.name+" "+s.tags+" "+s.best+" "+s.key).toLowerCase().includes(q)));
   grid.innerHTML=view.map(s=>`<button class="card" type="button" data-i="${s.i}"><div class="frame"><img src="${IMG[s.img]}" width="540" height="964" alt="" loading="lazy"></div><div class="meta"><span class="num mono">${s.id}</span><h3>${s.name}</h3></div><p>${s.best}</p><span class="fps">${s.mode==="clip"?"30fps clip":"60fps edit"}</span></button>`).join("");
   grid.querySelectorAll("img").forEach(im=>im.addEventListener("error",()=>{const f=im.parentElement;f.classList.add("broken");f.textContent="Preview failed to load"},{once:true}));
-  $("#empty").classList.toggle("show",!view.length);$("#emptyQ").textContent=$("#q").value;
+  
   $("#resultCount").textContent=view.length+" styles shown";
 }
 document.querySelectorAll("[data-filter]").forEach(b=>b.addEventListener("click",()=>{
   filter=b.dataset.filter;document.querySelectorAll("[data-filter]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));render()}));
-$("#q").addEventListener("input",render);
-$("#clearQ").addEventListener("click",()=>{$("#q").value="";render();$("#q").focus()});
 grid.addEventListener("click",e=>{const c=e.target.closest(".card");if(c)openStyle(+c.dataset.i)});
 render();
 
@@ -742,7 +773,7 @@ function fill(i){
   $("#dlgImg").src=IMG[s.img];$("#dlgImg").alt=`${s.name} example frame`;
   $("#dlgNum").textContent=(s.mode==="clip"?"CLIP STYLE ":"EDIT STYLE ")+s.id;
   $("#dlgTitle").textContent=s.name;$("#dlgKey").textContent=s.key;$("#dlgDesc").textContent=s.line;
-  $("#dlgSpec").innerHTML=`<dt>OUTPUT</dt><dd>1080×1920 · ${s.mode==="clip"?"30fps":"60fps"} · CRF 17</dd><dt>BEST FOR</dt><dd>${s.best}</dd><dt>RENDERER</dt><dd><code class="mono" style="background:none;padding:0">${s.mode==="clip"?"render_clip.py":"render_dreamy_velocity.py"}</code></dd>`;
+  $("#dlgSpec").innerHTML=`<dt>OUTPUT</dt><dd>1080×1920 · ${s.mode==="clip"?"30fps":"60fps"} · CRF 17</dd><dt>BEST FOR</dt><dd>${s.best}</dd>`;
 }
 function openStyle(i){fill(i);if(!dlg.open)dlg.showModal()}
 $("#prevBtn").addEventListener("click",()=>fill((cur-1+STYLES.length)%STYLES.length));
@@ -764,16 +795,11 @@ function draw(){
   $("#dot").setAttribute("cx",x);$("#dot").setAttribute("cy",Y(s));
   $("#speedOut").textContent=s.toFixed(2)+"×";
   const p=Math.round(pos*100);$("#posOut").textContent=p+"% · "+(p<15?"beat in":p>85?"exit to cut":p>40&&p<60?"liquid slow-mo":"easing");
-  $("#scrub").value=Math.round(pos*1000);$("#scrub").setAttribute("aria-valuetext",`${p}%, speed ${s.toFixed(2)} times`);
 }
-function loop(ts){if(!playing)return;if(last)pos=(pos+(ts-last)/2400)%1;last=ts;draw();raf=requestAnimationFrame(loop)}
+function loop(ts){if(!playing)return;if(last){const dt=Math.min(ts-last,64);pos=(pos+(dt/1700)*speed(pos))%1}last=ts;draw();raf=requestAnimationFrame(loop)}
 function setPlay(on){
   playing=on;last=0;cancelAnimationFrame(raf);if(on)raf=requestAnimationFrame(loop);
-  $("#playBtn").setAttribute("aria-pressed",String(on));$("#playBtn").setAttribute("aria-label",on?"Pause playhead":"Play playhead");
-  $("#playIco").innerHTML=on?'<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>':'<path d="M7 5v14l12-7z"/>';
 }
-$("#playBtn").addEventListener("click",()=>setPlay(!playing));
-$("#scrub").addEventListener("input",e=>{setPlay(false);pos=e.target.value/1000;draw()});
 draw();
 
 /* Tabs */
@@ -784,5 +810,6 @@ tabs.forEach((t,i)=>{t.addEventListener("click",()=>sel(t));t.addEventListener("
 
 setMotion(!reduce);
 </script>
+<div id="copyToast" role="status" aria-live="polite"></div>
 </body>
 </html>
