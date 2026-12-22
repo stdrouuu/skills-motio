@@ -21,14 +21,22 @@ Visual references:
 
 ---
 
-## 2. Typography, Strict HD Standard & Visual Pop-ups
+## 2. Typography, Uncropped Gameplay + Facecam, Authentic Meme Pop-ups & Sound Design
 - **Fonts:** `../resources/fonts/TikTokSans-VF.ttf` (primary native feel) + `../resources/fonts/Anton-Regular.ttf` (Style `02` display headline).
 - **Color Palette:** Pure neutrals (`#FFFFFF`, `#111113`, `#000000`) + max **1 accent color per clip** (`#FFD400` yellow for subtitle/display emphasis, `#D62424` red for Style `01` card highlights).
-- **Strict HD Standard (No Blur):** Source stream `>= 1080p`, intermediate `CRF 15`, `flags=lanczos` scaling, subtle `unsharp=3:3:0.35:3:3:0.0` on cropped/upscaled panes, final `libx264 High@4.2 CRF 17`.
-- **Visual Pop-ups / Meme Cutaways (`popups`):**
+- **Strict HD Standard (No Blur):** Source stream `>= 1080p`, intermediate `CRF 15`, `flags=lanczos` scaling, subtle `unsharp=3:3:0.35:3:3:0.0` on upscaled facecam panes, final `libx264 High@4.2 CRF 17`.
+- **Uncropped Gameplay + Facecam Rule (Mandatory for Gaming VODs):**
+  - **NEVER horizontally crop gameplay** — pass `game_crop` (full width `iw`) so `render_clip.py` scales gameplay via `force_original_aspect_ratio=decrease` to `1080×608`, keeping minimap, lanes, skills, and scoreboard 100% visible.
+  - **ALWAYS include the facecam** whenever the source has one — pass `cam_crop` to stack the creator's reaction cleanly beneath the uncropped gameplay pane.
+  - **Auto-Hide Hook Overlays:** Set `"hide_hook_after": true` on `01_story_card`, `03_split_game_cam`, `05_native_tiktok`, and `07_deadpan_quote` so hook boxes vanish cleanly once the main scene begins.
+- **Contextual Authentic Meme Pop-ups (`popups` — Use Sparingly!):**
+  - **Never force pop-ups** onto every clip — only insert one when a specific comedic beat genuinely calls for a reaction meme or visual context.
+  - **Prefer real internet reaction memes over AI-generated art:** use bundled starter memes in `../resources/memes/` (`lu_asik_bang.png`, `pura_pura_gak_liat.jpg`, `kalo_gw_malu_tuh.png`) or search authentic unwatermarked memes/photos matching the exact joke. Avoid generating generic AI illustrations unless an explicit absurd custom visual gag cannot exist as a real meme/photo.
   - `mode: "card"` -> `640×400px` centered upper-mid (`Y: 620`), `24px` corner radius, crisp `6px` white border, soft drop shadow, optional mini caption pill.
   - `mode: "cutaway"` -> `960×560px` (`Y: 590`) for full-width comedic gags or context visuals.
   - Composited **below** Watermark and Subtitles so pop-ups never violate WM rules or block dialogue.
+- **Comedic Multi-Beat Sound Design (`sfx_events`):**
+  - Layer a transition SFX (`["whoosh.mp3", "hook_end", 0.55, 0.27]`) when greyscale B-roll snaps to color, plus **2–5 punchy comedic/hype SFX** synced to twists, roasts, fails, and absurd reveals (`scratch.mp3`, `vine_boom.mp3`, `huh.mp3`, `bruh.mp3`, `oof.mp3`, `boowomp.mp3`, `anime_wow.mp3`, `wait_a_min.mp3`, `xp_error.mp3`, `rizz.mp3`, `faah.mp3`, `ding.mp3`), capped with an abrupt `"GET OU—"` outro.
 
 ---
 
