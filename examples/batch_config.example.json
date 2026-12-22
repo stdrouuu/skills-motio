@@ -10,27 +10,34 @@
     {
       "id": "clip1",
       "raw": "./raw_clips/clip1_raw.mp4",
-      "out_name": "01-universal-clip-example.mp4",
-      "style": "04_header_band",
+      "out_name": "01-gaming-instant-karma-example.mp4",
+      "style": "03_split_game_cam",
+      "hide_hook_after": true,
       "broll_start": 2.0,
-      "scene": [12.0, 38.5],
+      "scene": [16.8, 43.2],
+      "game_crop": "iw:ih*0.80:0:0",
+      "cam_crop": "iw*0.23:ih*0.23:0:ih*0.77",
       "hook_lines": [
-        "Just chilling on stream,",
-        "when chat suddenly asks:",
-        "Marquez or Doctor Doom?!"
+        "Super confident mid-fight,",
+        "5 seconds later instant karma",
+        "hits out of nowhere!"
       ],
       "hook_mp3": "./work/clip1_hook.mp3",
-      "hook_speed": 1.2,
+      "hook_speed": 1.22,
       "subtitles_json": "./work/clip1_subs.json",
-      "mid_sfx": ["vine_boom.mp3", 9.4, 0.5, 1.0],
+      "sfx_events": [
+        ["whoosh.mp3", "hook_end", 0.55, 0.27],
+        ["rizz.mp3", 1.9, 0.42, 1.0],
+        ["scratch.mp3", 9.6, 0.55, 0.60],
+        ["vine_boom.mp3", 14.0, 0.52, 0.90]
+      ],
       "popups": [
         {
-          "image": "./work/marquez_vs_doom.png",
-          "scene_t": 8.5,
-          "duration": 2.4,
+          "image": "kalo_gw_malu_tuh.png",
+          "scene_t": 14.0,
+          "duration": 2.0,
           "mode": "card",
-          "sfx": "pop.mp3",
-          "caption": "Marquez vs Doom"
+          "sfx": "pop.mp3"
         }
       ]
     }

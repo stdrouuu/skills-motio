@@ -23,7 +23,9 @@
 - **Motion Klip Auto-Context:** Mentioning Motion Klip automatically triggers Windows UIA Discord Desktop inspection to verify up-to-date campaign rules, official watermark PNG, allowed source channels, and mandatory hashtag order.
 - **7 Proven TikTok FYP Layouts:** `01_story_card`, `02_letterbox`, `03_split_game_cam`, `04_header_band`, `05_native_tiktok`, `06_classic_meme`, `07_deadpan_quote` (using native `TikTokSans-VF` & `Anton` fonts inside verified Safe Zones).
 - **Spoiler-Free Moving B-Roll Hooks + TikTok Voiceover (`en_us_001` / `id_001`):** Muted greyscale B-roll from a non-spoiler timestamp during 1:1 synced hook voiceover, snapping cleanly into full-color unbroken scenes.
-- **Visual Pop-ups & Meme Cutaways:** Supports timed `card` or `cutaway` image overlays (`popups` in config) so the agent can search reference photos or generate comedic visual gags to clarify or heighten jokes.
+- **Uncropped Gameplay + Facecam Framing:** Automatically keeps 16:9 gameplay 100% uncropped (`game_crop`, full `1080×608` width so minimap/HUD never get cut) and stacks crisp upscaled facecams (`cam_crop`) across all 7 styles, with optional `hide_hook_after` to keep main scenes clean.
+- **High-Surprise Arcs & Rule-Gated Absurd Concepts:** Prioritizes tight `18–35s` plot-twist / instant-karma / clutch moments and supports absurd anti-mainstream creative edits whenever campaign rules allow.
+- **Authentic Reaction Memes & Comedic Multi-Beat SFX:** Ships curated Indonesian reaction memes (`resources/memes/`) plus layered `sfx_events` (transition swoosh + punchline micro-beats + abrupt `"GET OU—"` cutoff) instead of forcing generic AI pop-ups.
 - **Strict HD Output & Mandatory QC:** Enforces `>= 1080p` sources, Lanczos scaling, subtle upscale sharpening, H.264 High@4.2 `CRF 17`, plus automated `ffprobe` + `volumedetect` + 3-column visual contact sheet QC.
 - **Token-Efficient Chat Mode:** Keeps chat responses concise and action-first without compromising render or editorial quality.
 
@@ -85,6 +87,7 @@ skills-motio/
 ├── resources/
 │   ├── brand/                         # motio logos, icon mark, geometry, brand sheet
 │   ├── fonts/                         # TikTokSans-VF.ttf, Anton-Regular.ttf
+│   ├── memes/                         # Starter authentic reaction memes
 │   ├── sfx/                           # 21 curated meme SFX (incl. get_out.mp3)
 │   └── visual/                        # master-board-7-styles.png, safe-zone-map.png
 ├── examples/
