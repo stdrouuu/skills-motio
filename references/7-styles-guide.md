@@ -28,6 +28,7 @@ Visual references:
 - **Uncropped Gameplay + Facecam Rule (Mandatory for Gaming VODs):**
   - **NEVER horizontally crop gameplay** — pass `game_crop` (full width `iw`) so `render_clip.py` scales gameplay via `force_original_aspect_ratio=decrease` to `1080×608`, keeping minimap, lanes, skills, and scoreboard 100% visible.
   - **ALWAYS include the facecam** whenever the source has one — pass `cam_crop` to stack the creator's reaction cleanly beneath the uncropped gameplay pane.
+  - **Background Mode (`bg_mode`):** Supports `"solid"` (clean solid black/dark top & bottom margins) or `"blur"` (smooth ambient Gaussian-blurred live video filling top & bottom margins behind the uncropped gameplay + facecam, tunable via `bg_blur_sigma`).
   - **Auto-Hide Hook Overlays:** Set `"hide_hook_after": true` on `01_story_card`, `03_split_game_cam`, `05_native_tiktok`, and `07_deadpan_quote` so hook boxes vanish cleanly once the main scene begins.
 - **Contextual Authentic Meme Pop-ups (`popups` — Use Sparingly!):**
   - **Never force pop-ups** onto every clip — only insert one when a specific comedic beat genuinely calls for a reaction meme or visual context.

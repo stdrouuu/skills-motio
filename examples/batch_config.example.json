@@ -3,6 +3,7 @@
     "out_dir": "./final-videos",
     "work_dir": "./work",
     "watermark_png": null,
+    "bg_mode": "blur",
     "hook_mode": "broll",
     "use_getout": true
   },

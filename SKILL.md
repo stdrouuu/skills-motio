@@ -44,10 +44,10 @@ Unless the user already specified everything in their prompt, run 1 concise `ask
    - `(Recommended) Spoiler-free moving B-roll (muted + greyscale) + 1:1 TikTok voiceover (id_001 / en_us_001)`
    - `Spoiler-free moving B-roll (muted + greyscale) without hook voiceover`
    - `Direct start into main scene (no hook intro)`
-4. **SFX & Contextual Reaction Memes:**
-   - `(Recommended) Comedic multi-beat SFX + abrupt "GET OU—" outro + contextual authentic reaction memes (only where it fits — never forced)`
-   - `Comedic multi-beat SFX + abrupt "GET OU—" outro without visual pop-ups`
-   - `Minimal (no extra SFX and no visual pop-ups)`
+4. **Background Style & SFX / Reaction Memes:**
+   - `(Recommended) Ambient blurred video background ("blur") or solid black ("solid") + comedic multi-beat SFX + abrupt "GET OU—" outro + contextual authentic reaction memes`
+   - `Solid black background ("solid") + comedic multi-beat SFX + abrupt "GET OU—" outro (no pop-ups)`
+   - `Minimal (solid black background, no extra SFX, no pop-ups)`
 
 ### Motion Klip Auto-Detection
 Whenever the user mentions **"Motion Klip"** or a Motion Klip campaign, automatically activate the Motion Klip compliance flow:
@@ -85,6 +85,7 @@ Reference [7-styles-guide.md](./references/7-styles-guide.md), [master-board-7-s
 1. **Uncropped Gameplay + Facecam & Clean Hook Lifecycle:**
    - **Never crop gameplay horizontally:** If the source has gameplay (MLBB/MOBA/FPS/action), pass `game_crop` (full width `iw`) so `render_clip.py` keeps the entire 16:9 gameplay (`1080×608`) uncropped (minimap, lanes, skills, scoreboard 100% intact).
    - **Always include facecam when present:** Pass `cam_crop` so the creator's reaction is stacked cleanly beneath the uncropped gameplay.
+   - **Background Style (`bg_mode`):** Choose `"solid"` (clean solid dark/black bars) or `"blur"` (soft ambient blurred live video filling top/bottom margins behind uncropped gameplay + facecam) globally in `defaults` or per clip.
    - **Hide hook text after hook ends:** Set `"hide_hook_after": true` on overlay/native/story/quote styles so hook text vanishes cleanly once the main scene starts.
 2. **Strict Anti-Spoiler Rule:**
    - If a clip relies on a *twist or reveal* (e.g., instant karma, unexpected blunder, rank reveal, punchline), **never spoil it** in the hook text, hook voiceover, post caption, or B-roll footage.
@@ -116,8 +117,9 @@ Reference [7-styles-guide.md](./references/7-styles-guide.md), [master-board-7-s
 3. **Render with [render_clip.py](./scripts/render_clip.py)** using `batch_config.json`:
    - Set `watermark_png` to `null` (or omit) when no watermark is needed; supply the verified PNG path for campaign/brand clips.
    - The engine automatically applies **Lanczos scaling**, subtle **`unsharp`** on cropped/upscaled facecam & gameplay panes, and exports **H.264 High@4.2 `CRF 17` `1080×1920` 30fps**.
-   - Example gaming + multi-SFX + authentic reaction meme config snippet:
+   - Example gaming + blur/solid background + multi-SFX + authentic reaction meme config snippet:
      ```json
+     "bg_mode": "blur",
      "game_crop": "iw:ih*0.80:0:0",
      "cam_crop": "iw*0.23:ih*0.23:0:ih*0.77",
      "hide_hook_after": true,
