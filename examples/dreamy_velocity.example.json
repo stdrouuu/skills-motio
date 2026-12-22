@@ -1,0 +1,33 @@
+{
+  "out_dir": "./output-edits",
+  "watermark_png": null,
+  "vignette_strength": 0.13,
+  "edits": [
+    {
+      "name": "01_dreamy_velocity_demo",
+      "audio": "./work/viral_edit_track.wav",
+      "audio_start": 0.0,
+      "duration": 12.15,
+      "intro_end": 2.50,
+      "end_fade_start": 11.63,
+      "grading": {
+        "exposure": 0.025,
+        "contrast": 0.965,
+        "black_lift": 0.030,
+        "saturation": 1.05,
+        "glow_strength": 0.23,
+        "soft_bloom": 0.085,
+        "tint_shadow": [-0.010, 0.008, 0.026],
+        "tint_highlight": [0.016, 0.005, 0.010]
+      },
+      "segments": [
+        {"src": "./sources/clip_60fps.mp4", "src_start": 5.3,  "src_span": 1.25, "out_start": 0.00, "out_end": 2.50, "framing": "full", "zoom": 1.44, "y_bias": 0.14, "cam": "hold", "velocity": "intro_slow",   "blur_out": 24, "ripple_out": 24, "dip_out": 0.34},
+        {"src": "./sources/clip_60fps.mp4", "src_start": 17.6, "src_span": 0.34, "out_start": 2.50, "out_end": 3.10, "framing": "full", "zoom": 1.44, "y_bias": 0.14, "cam": "in",   "sc_start": 0.94, "sc_end": 1.24, "velocity": "velvet_beat",  "blur_in": 24, "blur_out": 18, "ripple_in": 28, "ripple_out": 18, "flash_in": 0.35},
+        {"src": "./sources/clip_60fps.mp4", "src_start": 18.0, "src_span": 0.16, "out_start": 3.10, "out_end": 3.37, "framing": "full", "zoom": 1.38, "y_bias": 0.14, "cam": "out",  "sc_start": 1.20, "sc_end": 0.96, "velocity": "quick_bounce", "blur_in": 14, "blur_out": 14, "ripple_in": 12, "ripple_out": 12, "flash_in": 0.28, "scrapbook": true, "scrapbook_tilt": 4.8, "scrapbook_flip": false},
+        {"src": "./sources/clip_60fps.mp4", "src_start": 18.2, "src_span": 0.20, "out_start": 3.37, "out_end": 3.70, "framing": "full", "zoom": 1.44, "y_bias": 0.14, "cam": "in",   "sc_start": 0.95, "sc_end": 1.22, "velocity": "quick_bounce", "blur_in": 16, "blur_out": 20, "ripple_in": 22, "ripple_out": 20, "flash_in": 0.32},
+        {"src": "./sources/group_16x9.mp4", "src_start": 3.3,  "src_span": 0.45, "out_start": 3.70, "out_end": 4.80, "framing": "framed_dream", "cam": "out", "sc_start": 1.20, "sc_end": 0.96, "velocity": "velvet_beat", "blur_in": 20, "blur_out": 24, "ripple_in": 24, "ripple_out": 24, "flash_in": 0.34},
+        {"src": "./sources/closeup.mp4",    "src_start": 19.1, "src_span": 0.46, "out_start": 4.80, "out_end": 5.63, "framing": "full", "zoom": 1.18, "y_bias": 0.18, "cam": "in",   "sc_start": 0.96, "sc_end": 1.18, "velocity": "velvet_beat",  "blur_in": 24, "blur_out": 24, "ripple_in": 24, "ripple_out": 22, "flash_in": 0.34, "bw_pop": [0.27, 0.55]}
+      ]
+    }
+  ]
+}

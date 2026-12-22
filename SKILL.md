@@ -1,15 +1,16 @@
 ---
 name: motio
 description: >-
-  Universal HD vertical clipping workflow (TikTok/Reels/Shorts) for any creator, VOD,
-  podcast, personal channel, agency, or Motion Klip campaign. Starts with a quick
-  grill-me intake (source, watermark from local/Drive/Discord/none, hook style,
-  TikTok voiceover, SFX, and automatic visual pop-up/meme image cutaways searched
-  or generated to clarify or heighten jokes). Auto-activates Motion Klip Discord
-  campaign audit (up-to-date rules, watermark PNG, mandatory hashtags) whenever
-  Motion Klip is mentioned. Enforces strict HD 1080x1920 CRF 17 rendering, mandatory
-  visual/audio QC, and concise token-saving chat responses without sacrificing final
-  output quality. Use whenever the user invokes /motio or asks to clip videos/VODs.
+  Universal HD vertical clipping & aesthetic velocity-edit workflow (TikTok/Reels/Shorts)
+  for any creator, VOD, podcast, K-pop/fan-edit, personal channel, agency, or Motion Klip
+  campaign. Ships 8 vertical clipping frames (7 proven clip styles + Safe Zone spec at 30fps)
+  and an expandable Edit Styles system (Style 01: Soft Dreamy Velocity at 60fps with
+  bidirectional DIS optical flow, RSMB shutter blur, radial ripple + HDR hexagonal camera
+  lens blur, alternating zoom/pan/tilt, Polaroid scrapbook pops, and Pro-Mist grading).
+  Auto-activates Motion Klip Discord campaign audit whenever Motion Klip is mentioned.
+  Enforces strict HD 1080x1920 CRF 17 rendering, mandatory visual/audio QC, and concise
+  token-saving chat responses without sacrificing final output quality. Use whenever the
+  user invokes /motio or asks to clip or edit vertical videos.
 ---
 
 # Universal Vertical Clipping Workflow (`/motio`)
@@ -32,9 +33,10 @@ Save tokens strictly in **chat explanations**, **NEVER** cut corners on research
 
 Unless the user already specified everything in their prompt, run 1 concise `ask_question` round (max 4 questions, put the recommended option first):
 
-1. **Project type & source video:**
-   - `(Recommended) General clip / personal channel / client (provide VOD/video link or local file)`
-   - `Motion Klip campaign (auto-check rules, official watermark & hashtags in Discord)`
+1. **Project mode & source video:**
+   - `(Recommended) Clipping Mode — 7 Vertical Clip Styles + Safe Zone (30fps VOD/podcast/gaming clips with hooks & subtitles)`
+   - `Edit Style Mode — Style 01: Soft Dreamy Velocity (60fps beat-synced aesthetic/K-pop/highlight edits with optical flow, ripple, HDR lens blur & scrapbook accents)`
+   - `Motion Klip campaign (auto-check rules, official watermark & hashtags in Discord — supports both Clipping & Edit Style modes)`
    - `Audit Discord Motion Klip first to find promising campaigns`
 2. **Watermark / Logo:**
    - `(Recommended) No watermark (clean)` *(switch recommendation to Discord automatically if the user mentions Motion Klip)*
@@ -139,6 +141,30 @@ Reference [7-styles-guide.md](./references/7-styles-guide.md), [master-board-7-s
 ### FFmpeg Pitfall Guards
 - Never use `overlay=...:shortest=1` on 1-frame PNG inputs (produces a 1-frame video); always use `eof_action=repeat` + explicit `-t`.
 - FFmpeg's `hue` filter does not support `eval=frame`; use `hue=s=0` on the B-roll stream or `hue=s=0:enable='lt(t,<dur>)'`.
+
+---
+
+## Edit Styles Mode (`1080×1920 · 60 FPS` — Music-Synced Aesthetic & Velocity Edits)
+
+Reference [edit-styles-guide.md](./references/edit-styles-guide.md) and [master-board-edit-styles.png](./resources/visual/master-board-edit-styles.png). Use this mode instead of the 7-style clipping template whenever the user wants a **full-screen aesthetic / K-pop / highlight / velocity fan-edit** synced to music.
+
+### Style `01` — Soft Dreamy Velocity (`01_soft_dreamy_velocity`)
+1. **Analyze Music Beat Map** via [analyze_beats.py](./scripts/analyze_beats.py):
+   ```powershell
+   python "<skill_dir>\scripts\analyze_beats.py" --audio "<track.wav_or_mp4>" --start <s0> --end <s1>
+   ```
+2. **Source HD `>= 1080p` Footage (Prefer Native `60fps` Vertical Fancams / Close-ups):**
+   - Inspect candidate frames visually with `read_file` before writing the segment timeline (verify clean close-up faces, zero obstructions, correct member/subject on every cut).
+   - Use `"framing": "full"` (`zoom: 1.25–1.52`) for portrait close-ups and `"framing": "framed_dream"` (`1040×586` uncropped over blurred ambient live backdrop) for wide group shots.
+3. **Render with [render_dreamy_velocity.py](./scripts/render_dreamy_velocity.py)** (see [dreamy_velocity.example.json](./examples/dreamy_velocity.example.json)):
+   - **Optical Flow + Velvet Velocity:** `C²` raised-cosine curve (`1.18×` entry -> `0.30×` liquid slow-mo -> `1.02×` exit) via temporally-smoothed bidirectional OpenCV DIS Optical Flow (`450×800`) + 3-tap RSMB shutter blur (`src_span ≈ 0.45–0.58 × seg_dur`).
+   - **Camera & Real Optical Transitions:** Alternating Zoom-In/Zoom-Out (`0.93 <-> 1.25`) + smooth directional glide & tilt + radial zoom blur + **Radial Ripple Warp** + **Continuous Fractional HDR Hexagonal Camera Lens Blur** (NEVER paste fake drawn bubble stickers!) + dark-dip -> filmic highlight-knee bright flash.
+   - **Tasteful Accents:** `1–2` quick tilted **Polaroid Scrapbook** pops (`"scrapbook": true`) on double-beat bounces + mid-beat **B&W `1.10×` snap pop** (`"bw_pop": [t0, t1]`).
+   - **Grading & Watermark:** Soft Dreamy Pro-Mist / Orton CC (lifted blacks, cool pastel shadows, warm pearl skin) + optional `watermark_png` (`null` for clean edits or verified `1080×1920` campaign PNG).
+   ```powershell
+   python "<skill_dir>\scripts\render_dreamy_velocity.py" --config "<work_dir>\edit_config.json"
+   ```
+4. **Iterate 1 Prototype First (Recommended for New Styles/Songs):** Render 1 prototype edit, verify motion/blur/member accuracy visually, then batch-render remaining edits.
 
 ---
 
