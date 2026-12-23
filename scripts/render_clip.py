@@ -27,11 +27,16 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 SKILL_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FONT_TT = os.path.join(SKILL_ROOT, "resources", "fonts", "TikTokSans-VF.ttf")
 FONT_ANTON = os.path.join(SKILL_ROOT, "resources", "fonts", "Anton-Regular.ttf")
+FONT_MONT_BLACK = os.path.join(SKILL_ROOT, "resources", "fonts", "Montserrat-Black.ttf")
+FONT_MONT_EXBOLD = os.path.join(SKILL_ROOT, "resources", "fonts", "Montserrat-ExtraBold.ttf")
+FONT_MONT_BOLD = os.path.join(SKILL_ROOT, "resources", "fonts", "Montserrat-Bold.ttf")
+FONT_JAKARTA_EXBOLD = os.path.join(SKILL_ROOT, "resources", "fonts", "PlusJakartaSans-ExtraBold.ttf")
+FONT_JAKARTA_BOLD = os.path.join(SKILL_ROOT, "resources", "fonts", "PlusJakartaSans-Bold.ttf")
 DEFAULT_SFX_DIR = os.path.join(SKILL_ROOT, "resources", "sfx")
 DEFAULT_MEME_DIR = os.path.join(SKILL_ROOT, "resources", "memes")
 
 W, H = 1080, 1920
-YELLOW = (255, 212, 0)
+YELLOW = (255, 224, 30)
 RED = (214, 36, 36)
 INK = (17, 17, 19)
 
@@ -54,6 +59,16 @@ def tt(size: int, weight: int = 700):
 
 def anton(size: int):
     return ImageFont.truetype(FONT_ANTON, size)
+
+
+def mont(size: int, weight: int = 900):
+    p = FONT_MONT_BLACK if weight >= 900 else (FONT_MONT_EXBOLD if weight >= 800 else FONT_MONT_BOLD)
+    return ImageFont.truetype(p if os.path.exists(p) else FONT_TT, size)
+
+
+def jakarta(size: int, weight: int = 800):
+    p = FONT_JAKARTA_EXBOLD if weight >= 800 else FONT_JAKARTA_BOLD
+    return ImageFont.truetype(p if os.path.exists(p) else FONT_TT, size)
 
 
 def text_w(draw: ImageDraw.ImageDraw, text: str, font) -> int:
@@ -280,7 +295,7 @@ def shift_subtitles(phrases, scene_s: float, scene_e: float, hook_dur: float, re
     return out
 
 
-def build_subtitle_track(work_dir: str, clip_id: str, phrases, total_dur: float, y_pos: int, font_size: int = 64, stroke: int = 7, highlight_words=None):
+def build_subtitle_track(work_dir: str, clip_id: str, phrases, total_dur: float, y_pos: int, font_size: int = 60, stroke: int = 9, highlight_words=None, style_mode: str = "montserrat_caps"):
     """Render dynamic word-by-word active yellow karaoke subtitles synced tightly to spoken word timings."""
     sub_dir = os.path.join(work_dir, f"{clip_id}_subs")
     if os.path.exists(sub_dir):
@@ -291,7 +306,9 @@ def build_subtitle_track(work_dir: str, clip_id: str, phrases, total_dur: float,
     blank_path = os.path.join(sub_dir, "blank.png")
     Image.new("RGBA", (W, band_h), (0, 0, 0, 0)).save(blank_path)
 
-    font = tt(font_size, 850)
+    use_caps = style_mode != "editorial_sentence"
+    font_fn = (lambda sz: mont(sz, 900)) if use_caps else (lambda sz: jakarta(sz, 800))
+    font = font_fn(font_size)
     entries = []
     cur_t = 0.0
     frame_idx = 0
@@ -300,22 +317,22 @@ def build_subtitle_track(work_dir: str, clip_id: str, phrases, total_dur: float,
         words_raw = p.get("words", [])
         if not words_raw or not isinstance(words_raw[0], dict):
             continue
-        texts = [t["w"] for t in words_raw]
+        texts = [t["w"].upper() if use_caps else t["w"] for t in words_raw]
         # Measure phrase once so word positions stay rock-steady while yellow highlight jumps word-by-word
         tmp_d = ImageDraw.Draw(Image.new("RGBA", (W, band_h), (0, 0, 0, 0)))
         f_use = font
         sp = text_w(tmp_d, " ", f_use)
         ws = [text_w(tmp_d, w, f_use) for w in texts]
         tot = sum(ws) + sp * (len(texts) - 1)
-        if tot > W - 140:
-            f_use = tt(max(36, int(font_size * (W - 140) / tot)), 850)
+        if tot > W - 120:
+            f_use = font_fn(max(34, int(font_size * (W - 120) / tot)))
             sp = text_w(tmp_d, " ", f_use)
             ws = [text_w(tmp_d, w, f_use) for w in texts]
             tot = sum(ws) + sp * (len(texts) - 1)
 
         x0 = (W - tot) // 2
         ty = (band_h - f_use.size) // 2
-        sw = max(6, stroke)
+        sw = max(8, stroke)
 
         for wi, tok in enumerate(words_raw):
             st = max(cur_t, tok["s"])
@@ -391,25 +408,25 @@ def build_overlays(cfg: dict, wm_full, static_png: str, hook_png: str):
         cy0 = 965 if has_game_cam else 1135
         cy1 = cy0 + card_h
         d.rounded_rectangle([cx0, cy0, cx1, cy1], radius=24, fill=(252, 252, 252, 255))
-        tab_txt = cfg.get("tab_label", "LIVE CLIP")
-        ftab = tt(28, 800)
+        tab_txt = cfg.get("tab_label", "LIVE STREAM").upper()
+        ftab = mont(26, 800)
         d.rounded_rectangle([cx0 + 24, cy0 - 28, cx0 + 24 + text_w(d, tab_txt, ftab) + 36, cy0 + 26], radius=10, fill=INK)
-        d.text((cx0 + 42, cy0 - 19), tab_txt, font=ftab, fill=(255, 255, 255))
-        fc = tt(42, 850)
+        d.text((cx0 + 42, cy0 - 17), tab_txt, font=ftab, fill=(255, 255, 255))
+        fc = mont(40, 900)
         ccx = (cx0 + cx1) // 2
         red_terms = set(t.upper() for t in cfg.get("accent_words", []))
         row_y = cy0 + pad_top
         for line in lines_use:
             segs = []
-            for tok in line.split():
-                col = RED if re.sub(r"[^A-Z0-9\.]", "", tok.upper()) in red_terms else INK
+            for tok in line.upper().split():
+                col = RED if re.sub(r"[^A-Z0-9\.]", "", tok) in red_terms else INK
                 segs.append((tok + " ", col))
             if segs:
                 segs[-1] = (segs[-1][0].rstrip(), segs[-1][1])
             tot = sum(text_w(d, t, fc) for t, _ in segs)
             f_row = fc
             if tot > (cx1 - cx0 - 64):
-                f_row = tt(max(28, int(42 * (cx1 - cx0 - 64) / tot)), 850)
+                f_row = mont(max(26, int(40 * (cx1 - cx0 - 64) / tot)), 900)
                 tot = sum(text_w(d, t, f_row) for t, _ in segs)
             x = ccx - tot // 2
             for t, col in segs:
@@ -454,17 +471,22 @@ def build_overlays(cfg: dict, wm_full, static_png: str, hook_png: str):
         ov_static = apply_wm_default(ov_static, wm_full)
 
     elif style == "04_header_band":
+        # Outlined centered white-with-thick-black-stroke header on pure white band
         d = ImageDraw.Draw(ov_static)
         band_h = 470 if has_game_cam else 548
         d.rectangle([0, 0, W, band_h], fill=(255, 255, 255, 255))
-        y_cur = 195 if has_game_cam else 215
-        for idx, ln in enumerate(hook_lines[:3]):
-            is_last = idx == len(hook_lines[:3]) - 1
-            f_use = tt(54 if has_game_cam else 56, 850) if is_last else tt(48 if has_game_cam else 50, 650)
-            while text_w(d, ln, f_use) > W - 128 and f_use.size > 34:
-                f_use = tt(f_use.size - 2, 850 if is_last else 650)
-            d.text((64, y_cur), ln, font=f_use, fill=INK)
-            y_cur += 72 if has_game_cam else 74
+        lines_h4 = hook_lines[:3]
+        f_h4 = jakarta(56 if has_game_cam else 58, 700)
+        for ln in lines_h4:
+            while text_w(d, ln, f_h4) > W - 120 and f_h4.size > 34:
+                f_h4 = jakarta(f_h4.size - 2, 700)
+        line_gap = int(f_h4.size * 1.38)
+        block_h = line_gap * len(lines_h4)
+        y_cur = max(170, (band_h - block_h) // 2 + 45)
+        for ln in lines_h4:
+            tw = text_w(d, ln, f_h4)
+            d.text(((W - tw) // 2, y_cur), ln, font=f_h4, fill=(255, 255, 255), stroke_width=8, stroke_fill=(0, 0, 0))
+            y_cur += line_gap
         if has_game_cam:
             d.rectangle([0, 1078, W, 1084], fill=(0, 0, 0, 255))
         ov_static = draw_grad_band(ov_static, 1360, H, 0, 215, (0, 0, 0))
@@ -477,27 +499,30 @@ def build_overlays(cfg: dict, wm_full, static_png: str, hook_png: str):
         if hook_lines:
             if hide_hook:
                 ov_hook = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-                draw_native_boxes(ov_hook, hook_lines, tt(54, 750), 275 if has_game_cam else 240)
+                draw_native_boxes(ov_hook, hook_lines, mont(48, 800), 275 if has_game_cam else 240)
             else:
-                draw_native_boxes(ov_static, hook_lines, tt(58, 700), 240)
+                draw_native_boxes(ov_static, hook_lines, mont(50, 800), 240)
         ov_static = apply_wm_default(ov_static, wm_full)
 
     elif style == "06_classic_meme":
+        # Editorial bold-black centered white header + cinematic 16:9 middle window + subtitle below video
         d = ImageDraw.Draw(ov_static)
-        band_h = 455 if has_game_cam else 510
-        d.rectangle([0, 0, W, band_h], fill=(255, 255, 255, 255))
-        fmeme = tt(56 if has_game_cam else 58, 900)
-        for ln in hook_lines[:2]:
-            while text_w(d, ln.upper(), fmeme) > W - 110 and fmeme.size > 36:
-                fmeme = tt(fmeme.size - 2, 900)
-        my = 210 if has_game_cam else 235
-        for ln in hook_lines[:2]:
-            u = ln.upper()
-            tw = text_w(d, u, fmeme)
-            d.text(((W - tw) // 2, my), u, font=fmeme, fill=(255, 255, 255), stroke_width=10, stroke_fill=(0, 0, 0))
-            my += int(fmeme.size * 1.4)
+        band_h = 430 if has_game_cam else 415
+        d.rectangle([0, 0, W, band_h], fill=(250, 250, 250, 255))
+        lines_h6 = hook_lines[:2]
+        fmeme = jakarta(54 if has_game_cam else 56, 800)
+        for ln in lines_h6:
+            while text_w(d, ln, fmeme) > W - 120 and fmeme.size > 34:
+                fmeme = jakarta(fmeme.size - 2, 800)
+        line_gap = int(fmeme.size * 1.35)
+        block_h = line_gap * len(lines_h6)
+        my = max(165, (band_h - block_h) // 2 + 28)
+        for ln in lines_h6:
+            tw = text_w(d, ln, fmeme)
+            d.text(((W - tw) // 2, my), ln, font=fmeme, fill=INK)
+            my += line_gap
         if has_game_cam:
-            d.rectangle([0, 1063, W, 1069], fill=(0, 0, 0, 255))
+            d.rectangle([0, 1044, W, 1050], fill=(0, 0, 0, 255))
         ov_static = draw_grad_band(ov_static, 1360, H, 0, 215, (0, 0, 0))
         ov_static = apply_wm_default(ov_static, wm_full)
 
@@ -609,13 +634,15 @@ def render_single(cfg: dict, defaults: dict):
             "07_deadpan_quote": 958,
         }.get(cfg["style"], 1000)
     else:
-        sub_y_default = {"01_story_card": 1170, "02_letterbox": 1295, "03_split_game_cam": 856}.get(cfg["style"], 1255)
+        sub_y_default = {"01_story_card": 1170, "02_letterbox": 1295, "03_split_game_cam": 856, "06_classic_meme": 1225}.get(cfg["style"], 1255)
+    sub_style = "editorial_sentence" if cfg["style"] == "06_classic_meme" else "montserrat_caps"
     sub_concat, sub_y = build_subtitle_track(
         work_dir, cid, shifted_subs, total_dur,
         y_pos=int(cfg.get("sub_y", sub_y_default)),
-        font_size=int(cfg.get("sub_size", 64)),
-        stroke=int(cfg.get("sub_stroke", 7)),
+        font_size=int(cfg.get("sub_size", 56 if sub_style == "editorial_sentence" else 60)),
+        stroke=int(cfg.get("sub_stroke", 8 if sub_style == "editorial_sentence" else 9)),
         highlight_words=cfg.get("highlight_words"),
+        style_mode=sub_style,
     )
 
     # Dynamic FFmpeg input list
@@ -866,12 +893,14 @@ def render_single(cfg: dict, defaults: dict):
             )
     elif st == "06_classic_meme":
         if has_game_cam:
-            v_base = stack_uncropped_game_cam("#0B0C10", gy=455, gh=608, cy_pos=1069, ch=595)
+            v_base = stack_uncropped_game_cam("#0B0C10", gy=436, gh=608, cy_pos=1050, ch=580)
         else:
+            # Editorial layout: white header band on top, uncropped 16:9 video centered below it over blurred/dark ambient backdrop
             v_base = (
-                v_pre + f"color=c=white:s=1080x1920:r=30:d={d_str}[bg];"
-                f"[vraw]scale=1080:1410:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1410:(iw-1080)*{cx:.2f}:(ih-1410)*{cy:.2f},{sharp}[v1];"
-                "[bg][v1]overlay=0:510:eof_action=repeat[vcomp]"
+                v_pre + "[vraw]split=2[vbg][va];" + blur_bg_filter("vbg") +
+                "[va]scale=1080:690:force_original_aspect_ratio=increase:flags=lanczos,"
+                f"crop=1080:690:(iw-1080)*{cx:.2f}:(ih-690)*{cy:.2f},{sharp}[v1];"
+                "[bg][v1]overlay=0:485:eof_action=repeat[vcomp]"
             )
     elif st == "07_deadpan_quote":
         if has_game_cam:

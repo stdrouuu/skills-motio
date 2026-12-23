@@ -22,8 +22,11 @@ Visual references:
 ---
 
 ## 2. Typography, Uncropped Gameplay + Facecam, Authentic Meme Pop-ups & Sound Design
-- **Fonts:** `../resources/fonts/TikTokSans-VF.ttf` (primary native feel) + `../resources/fonts/Anton-Regular.ttf` (Style `02` display headline).
-- **Color Palette:** Pure neutrals (`#FFFFFF`, `#111113`, `#000000`) + max **1 accent color per clip** (`#FFD400` yellow for subtitle/display emphasis, `#D62424` red for Style `01` card highlights).
+- **Fonts:**
+  - `../resources/fonts/Montserrat-Black.ttf` / `Montserrat-ExtraBold.ttf` (primary ALL CAPS word-by-word yellow karaoke subtitles across Styles `01`–`05` & `07`, Style `01` Story Card hook, Style `05` Native Vertical hook boxes)
+  - `../resources/fonts/Anton-Regular.ttf` (Style `02` display headline)
+  - `../resources/fonts/PlusJakartaSans-Bold.ttf` / `PlusJakartaSans-ExtraBold.ttf` (Style `04` centered white-fill + thick-black-stroke header band; Style `06` editorial centered bold black header + clean lower-frame karaoke subtitle)
+- **Color Palette:** Pure neutrals (`#FFFFFF`, `#111113`, `#000000`) + max **1 accent color per clip** (`#FFE01E` active spoken karaoke yellow, `#D62424` red for Style `01` card highlights).
 - **Strict HD Standard (No Blur):** Source stream `>= 1080p`, intermediate `CRF 15`, `flags=lanczos` scaling, subtle `unsharp=3:3:0.35:3:3:0.0` on upscaled facecam panes, final `libx264 High@4.2 CRF 17`.
 - **Uncropped Gameplay + Facecam Rule (Mandatory for Gaming VODs):**
   - **NEVER horizontally crop gameplay** — pass `game_crop` (full width `iw`) so `render_clip.py` scales gameplay via `force_original_aspect_ratio=decrease` to `1080×608`, keeping minimap, lanes, skills, and scoreboard 100% visible.
@@ -45,10 +48,10 @@ Visual references:
 
 | ID | Style Name | Best For | Hook Placement | Subtitle Placement | Watermark (If Used) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `01_story_card` | Viral Story Card | Big deals, stories, emotional reveals | Rounded white card bottom (`0..hook_dur`, then hides) | Center (`Y: 1170`) | Top (`Y: 355`) |
-| `02_letterbox` | Letterbox Display | 16:9 studio/podcast needing giant headline | Top black bar (`Anton`, auto-fit `W-140`) | Bottom black bar (`Y: 1295`) | Bottom default |
-| `03_split_game_cam` | Split Game + Cam | Gameplay (top) + facecam reaction (bottom) | Native white boxes (`Y: 220`) | Split seam (`Y: 856`) | Bottom default |
-| `04_header_band` | Header Band | IRL/chat clips needing a clean 2–3 line setup | Solid white top band (`Y: 0–548`) | Lower third (`Y: 1255`) | Bottom default |
-| `05_native_tiktok` | Native TikTok | Organic full-bleed IRL / vlog FYP feel | Native white boxes (`Y: 240`) | Lower third (`Y: 1255`) | Bottom default |
-| `06_classic_meme` | Classic Meme Header | Fast reactions / punchy meme formats | White top band, ALL CAPS + `10px` black stroke | Lower third (`Y: 1255`) | Bottom default |
-| `07_deadpan_quote` | Deadpan Center Quote | Blunders, horror, short deadpan comedy | Single lowercase quoted line (`Y: 895`) | Optional | Top (`Y: 260`) |
+| `01_story_card` | Viral Story Card | Big deals, stories, emotional reveals | Tight auto-height white card (`Montserrat Black` ALL CAPS, `0..hook_dur`) | Seam / Center (`Montserrat Black` ALL CAPS karaoke) | Top (`Y: 185` game+cam / `355` full) |
+| `02_letterbox` | Letterbox Display | 16:9 studio/podcast needing giant headline | Top bar (`Anton` display + crisp stroked kicker) | Bottom bar (`Montserrat Black` ALL CAPS karaoke, `Y: 1295`) | Bottom default |
+| `03_split_game_cam` | Split Game + Cam | Gameplay (top) + facecam reaction (bottom) | Native white boxes (`Y: 220`) | Split seam (`Montserrat Black` ALL CAPS karaoke, `Y: 856`) | Bottom default |
+| `04_header_band` | Header Band | IRL/meme clips needing outlined setup bar | White top band, centered white-fill + `10px` black stroke (`Plus Jakarta Sans Bold`) | Lower third (`Montserrat Black` ALL CAPS karaoke, `Y: 1255`) | Bottom default |
+| `05_native_tiktok` | Native Vertical | Organic full-bleed IRL / vlog FYP feel | Native white boxes (`Montserrat ExtraBold`, `Y: 240`) | Lower third (`Montserrat Black` ALL CAPS karaoke, `Y: 1255`) | Bottom default |
+| `06_classic_meme` | Editorial Meme Header | Bold reaction / entertainment clips | White top band, centered pure black `Plus Jakarta Sans ExtraBold` + 16:9 video below | Directly below 16:9 video (`Plus Jakarta Sans ExtraBold` karaoke, `Y: 1225`) | Bottom default |
+| `07_deadpan_quote` | Deadpan Center Quote | Blunders, horror, short deadpan comedy | Single lowercase quoted line (`Y: 895`) | Optional (`Montserrat Black` karaoke) | Top (`Y: 260`) |
