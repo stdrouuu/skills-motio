@@ -94,12 +94,16 @@ Reference [7-styles-guide.md](./references/7-styles-guide.md), [master-board-7-s
    - If a clip relies on a *twist or reveal* (e.g., instant karma, unexpected blunder, rank reveal, punchline), **never spoil it** in the hook text, hook voiceover, post caption, or B-roll footage.
    - Always extract and visually inspect candidate B-roll & scene frames with `read_file` before rendering.
 3. **1:1 Hook Sync & Muted Live Audio:** When TikTok voiceover is enabled, on-screen hook text and spoken TTS must match **1:1 word-for-word**. Mute live stream audio completely during the hook; start live audio cleanly when the main scene begins.
-4. **Contextual Authentic Reaction Memes (Use Sparingly — Avoid Generic AI Art):**
+4. **Dynamic Word-by-Word Yellow Karaoke Subtitles & Strict Subtitle Hygiene (Mandatory):**
+   - **Active Word Highlight:** Subtitles MUST use word-by-word karaoke timing (`{"s", "e", "w"}` per word, 2–3 words per phrase) so the **currently spoken word lights up bright yellow** in real time while the rest of the phrase stays crisp white with black stroke — synced tightly to speech (never appearing early, never lingering late).
+   - **No Lebay Punctuation:** Strip excessive/dramatic punctuation (`!`, `..`, `...`, `?!`, `??`, trailing commas/periods) — keep words clean and natural (only keep a single `?` on genuine questions).
+   - **Strict Context & Audio Verification (Zero ASR Slop):** NEVER blindly trust raw YouTube auto-VTT. Always inspect the parsed `*_subs.json` and, whenever audio has music, overlap, slang, creator names, or game/hero names (e.g. `Chou` misheard as `cow`, `Beatrix` as `beat`, `Halim` as `Alim`), listen to the clip's WAV audio via `read_file` and correct every misheard word and timestamp before rendering.
+5. **Contextual Authentic Reaction Memes (Use Sparingly — Avoid Generic AI Art):**
    - **Never slap pop-ups onto clips arbitrarily** — only add one when a specific comedic beat genuinely benefits from a reaction meme or context image.
    - **Prefer authentic internet reaction memes over AI generation:** use bundled starter memes in `resources/memes/` (`lu_asik_bang.png`, `pura_pura_gak_liat.jpg`, `kalo_gw_malu_tuh.png`) or search clean unwatermarked real reaction memes/photos via `search_web` matching the exact joke, and **verify visually with `read_file`**.
    - Only fall back to `image-generator` when an explicit absurd custom mashup cannot exist as a real photo or internet meme.
    - Pass them in the clip's `popups` array (`mode: "card"` or `"cutaway"` + optional `sfx: "pop.mp3"`, short `1.5–2.5s` display right on cue).
-5. **Comedic Multi-Beat Sound Design (`sfx_events`):**
+6. **Comedic Multi-Beat Sound Design (`sfx_events`):**
    - Don't stop at a single lonely SFX — build lively comedic rhythm with **3–5 precision SFX beats** via `sfx_events`:
      - Hook-to-scene snap: `["whoosh.mp3", "hook_end", 0.55, 0.27]`
      - Escalation / twist / punchline micro-beats synced to exact audio cues (`scratch.mp3`, `vine_boom.mp3`, `huh.mp3`, `bruh.mp3`, `oof.mp3`, `boowomp.mp3`, `anime_wow.mp3`, `wait_a_min.mp3`, `xp_error.mp3`, `rizz.mp3`, `faah.mp3`, `ding.mp3`)

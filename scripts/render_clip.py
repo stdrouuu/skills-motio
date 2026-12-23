@@ -227,29 +227,61 @@ def detect_getout_trim(path: str, cut_len: float = 0.56):
     return onset, cut_len
 
 
+def sanitize_sub_word(w: str) -> str:
+    """Strip lebay punctuation (!, .., ..., ?!, trailing periods/commas) while keeping clean '?'."""
+    w = str(w).strip()
+    if not w or re.match(r"^\[.*\]$", w):
+        return ""
+    has_q = "?" in w and "!" not in w
+    w = re.sub(r"[!.,;:\"\u201c\u201d\u2026]+", "", w).strip()
+    w = re.sub(r"\?+", "?" if has_q else "", w).strip()
+    return w
+
+
 def shift_subtitles(phrases, scene_s: float, scene_e: float, hook_dur: float, relative_to_scene: bool = False):
+    """Shift word-level karaoke phrases (or legacy string-list phrases) cleanly onto [hook_dur, hook_dur+scene_dur]."""
     out = []
+    scene_len = max(0.0, scene_e - scene_s)
     for p in phrases:
-        if relative_to_scene:
-            ov_s, ov_e = max(0.0, p["start"]), min(scene_e - scene_s, p["end"])
-            if ov_e - ov_s >= 0.14:
-                out.append({"start": round(hook_dur + ov_s, 2), "end": round(hook_dur + ov_e, 2), "words": p["words"]})
-        else:
-            ov_s, ov_e = max(p["start"], scene_s), min(p["end"], scene_e)
-            if ov_e - ov_s >= 0.14:
-                out.append({
-                    "start": round(hook_dur + (ov_s - scene_s), 2),
-                    "end": round(hook_dur + (ov_e - scene_s), 2),
-                    "words": p["words"],
+        raw_words = p.get("words", [])
+        if raw_words and isinstance(raw_words[0], dict):
+            shifted_w = []
+            for tok in raw_words:
+                w_txt = sanitize_sub_word(tok.get("w", ""))
+                if not w_txt:
+                    continue
+                ws = float(tok["s"]) if relative_to_scene else float(tok["s"]) - scene_s
+                we = float(tok["e"]) if relative_to_scene else float(tok["e"]) - scene_s
+                if we <= 0.0 or ws >= scene_len:
+                    continue
+                shifted_w.append({
+                    "s": round(max(0.0, ws) + hook_dur, 3),
+                    "e": round(min(scene_len, we) + hook_dur, 3),
+                    "w": w_txt,
                 })
+            if shifted_w:
+                out.append({"start": shifted_w[0]["s"], "end": shifted_w[-1]["e"], "words": shifted_w})
+        else:
+            ov_s = max(0.0, p["start"]) if relative_to_scene else max(p["start"], scene_s) - scene_s
+            ov_e = min(scene_len, p["end"]) if relative_to_scene else min(p["end"], scene_e) - scene_s
+            clean_ws = [sanitize_sub_word(w) for w in raw_words]
+            clean_ws = [w for w in clean_ws if w]
+            if ov_e - ov_s >= 0.14 and clean_ws:
+                step = (ov_e - ov_s) / len(clean_ws)
+                shifted_w = [
+                    {
+                        "s": round(hook_dur + ov_s + i * step, 3),
+                        "e": round(hook_dur + ov_s + (i + 1) * step, 3),
+                        "w": w,
+                    }
+                    for i, w in enumerate(clean_ws)
+                ]
+                out.append({"start": shifted_w[0]["s"], "end": shifted_w[-1]["e"], "words": shifted_w})
     return out
 
 
 def build_subtitle_track(work_dir: str, clip_id: str, phrases, total_dur: float, y_pos: int, font_size: int = 64, stroke: int = 7, highlight_words=None):
-    hi_set = set(DEFAULT_HIGHLIGHTS)
-    if highlight_words:
-        hi_set.update(w.lower() for w in highlight_words)
-
+    """Render dynamic word-by-word active yellow karaoke subtitles synced tightly to spoken word timings."""
     sub_dir = os.path.join(work_dir, f"{clip_id}_subs")
     if os.path.exists(sub_dir):
         shutil.rmtree(sub_dir)
@@ -262,51 +294,53 @@ def build_subtitle_track(work_dir: str, clip_id: str, phrases, total_dur: float,
     font = tt(font_size, 850)
     entries = []
     cur_t = 0.0
+    frame_idx = 0
 
-    for idx, p in enumerate(phrases):
-        st = max(cur_t, p["start"])
-        et = min(total_dur, p["end"])
-        if et - st < 0.14:
+    for p in phrases:
+        words_raw = p.get("words", [])
+        if not words_raw or not isinstance(words_raw[0], dict):
             continue
-        if st - cur_t > 0.03:
-            entries.append((blank_path, st - cur_t))
-        im = Image.new("RGBA", (W, band_h), (0, 0, 0, 0))
-        d = ImageDraw.Draw(im)
-        words = p["words"]
-        hi_idx = -1
-        for i, w in enumerate(words):
-            clean = re.sub(r"[^a-zA-Z0-9\-]", "", w).lower()
-            if clean in hi_set or w.lower() in hi_set:
-                hi_idx = i
-                break
-        if hi_idx == -1 and len(words) >= 2 and idx % 3 == 1:
-            hi_idx = len(words) - 1
-
-        sp = text_w(d, " ", font)
-        ws = [text_w(d, w, font) for w in words]
-        tot = sum(ws) + sp * (len(words) - 1)
+        texts = [t["w"] for t in words_raw]
+        # Measure phrase once so word positions stay rock-steady while yellow highlight jumps word-by-word
+        tmp_d = ImageDraw.Draw(Image.new("RGBA", (W, band_h), (0, 0, 0, 0)))
         f_use = font
-        if tot > W - 160:
-            f_use = tt(max(36, int(font_size * (W - 160) / tot)), 850)
-            sp = text_w(d, " ", f_use)
-            ws = [text_w(d, w, f_use) for w in words]
-            tot = sum(ws) + sp * (len(words) - 1)
+        sp = text_w(tmp_d, " ", f_use)
+        ws = [text_w(tmp_d, w, f_use) for w in texts]
+        tot = sum(ws) + sp * (len(texts) - 1)
+        if tot > W - 140:
+            f_use = tt(max(36, int(font_size * (W - 140) / tot)), 850)
+            sp = text_w(tmp_d, " ", f_use)
+            ws = [text_w(tmp_d, w, f_use) for w in texts]
+            tot = sum(ws) + sp * (len(texts) - 1)
 
-        x = (W - tot) // 2
-        ty = (band_h - font_size) // 2
-        for i, w in enumerate(words):
-            col = YELLOW if i == hi_idx else (255, 255, 255)
-            if stroke > 0:
-                d.text((x, ty), w, font=f_use, fill=col, stroke_width=stroke, stroke_fill=(0, 0, 0))
+        x0 = (W - tot) // 2
+        ty = (band_h - f_use.size) // 2
+        sw = max(6, stroke)
+
+        for wi, tok in enumerate(words_raw):
+            st = max(cur_t, tok["s"])
+            if wi + 1 < len(words_raw):
+                et = min(total_dur, max(tok["e"], words_raw[wi + 1]["s"]))
             else:
-                d.text((x + 3, ty + 4), w, font=f_use, fill=(0, 0, 0, 180))
-                d.text((x, ty), w, font=f_use, fill=col)
-            x += ws[i] + sp
+                et = min(total_dur, tok["e"] + 0.08)
+            if et - st < 0.05:
+                continue
+            if st - cur_t > 0.04:
+                entries.append((blank_path, st - cur_t))
 
-        png_path = os.path.join(sub_dir, f"p_{idx:03d}.png")
-        im.save(png_path)
-        entries.append((png_path, et - st))
-        cur_t = et
+            im = Image.new("RGBA", (W, band_h), (0, 0, 0, 0))
+            d = ImageDraw.Draw(im)
+            x = x0
+            for j, w in enumerate(texts):
+                col = YELLOW if j == wi else (255, 255, 255)
+                d.text((x, ty), w, font=f_use, fill=col, stroke_width=sw, stroke_fill=(0, 0, 0))
+                x += ws[j] + sp
+
+            png_path = os.path.join(sub_dir, f"k_{frame_idx:04d}.png")
+            im.save(png_path)
+            entries.append((png_path, et - st))
+            cur_t = et
+            frame_idx += 1
 
     if total_dur - cur_t > 0.03:
         entries.append((blank_path, total_dur - cur_t))
@@ -334,9 +368,11 @@ def build_overlays(cfg: dict, wm_full, static_png: str, hook_png: str):
 
     if style == "01_story_card":
         if has_game_cam:
-            ov_static = draw_grad_band(ov_static, 1460, H, 0, 220, (10, 11, 14))
-            ImageDraw.Draw(ov_static).rectangle([0, 1018, W, 1024], fill=(12, 13, 16, 255))
-            ov_static = paste_wm_top(ov_static, wm_full, y_center=265, scale=0.86)
+            # Safe-Zone lifted stack: WM at Y=185, Game at Y=275..883, Cam at Y=889..1469 (above TikTok caption zone!)
+            ov_static = draw_grad_band(ov_static, 0, 275, 175, 40, (10, 11, 14))
+            ov_static = draw_grad_band(ov_static, 1450, H, 0, 230, (10, 11, 14))
+            ImageDraw.Draw(ov_static).rectangle([0, 883, W, 889], fill=(12, 13, 16, 255))
+            ov_static = paste_wm_top(ov_static, wm_full, y_center=185, scale=0.78)
         else:
             ov_static = draw_grad_band(ov_static, 0, 490, 255, 255, (12, 13, 16))
             ov_static = draw_grad_band(ov_static, 490, 610, 255, 0, (12, 13, 16))
@@ -346,7 +382,14 @@ def build_overlays(cfg: dict, wm_full, static_png: str, hook_png: str):
 
         ov_hook = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         d = ImageDraw.Draw(ov_hook)
-        cx0, cy0, cx1, cy1 = (80, 1100, W - 80, 1410) if has_game_cam else (84, 1135, W - 110, 1445)
+        lines_use = hook_lines[:3]
+        n_lines = max(1, len(lines_use))
+        line_h = 62
+        pad_top, pad_bot = 56, 38
+        card_h = pad_top + n_lines * line_h + pad_bot
+        cx0, cx1 = (80, W - 80) if has_game_cam else (84, W - 110)
+        cy0 = 965 if has_game_cam else 1135
+        cy1 = cy0 + card_h
         d.rounded_rectangle([cx0, cy0, cx1, cy1], radius=24, fill=(252, 252, 252, 255))
         tab_txt = cfg.get("tab_label", "LIVE CLIP")
         ftab = tt(28, 800)
@@ -355,8 +398,8 @@ def build_overlays(cfg: dict, wm_full, static_png: str, hook_png: str):
         fc = tt(42, 850)
         ccx = (cx0 + cx1) // 2
         red_terms = set(t.upper() for t in cfg.get("accent_words", []))
-        row_y = cy0 + 48
-        for line in hook_lines[:3]:
+        row_y = cy0 + pad_top
+        for line in lines_use:
             segs = []
             for tok in line.split():
                 col = RED if re.sub(r"[^A-Z0-9\.]", "", tok.upper()) in red_terms else INK
@@ -372,13 +415,15 @@ def build_overlays(cfg: dict, wm_full, static_png: str, hook_png: str):
             for t, col in segs:
                 d.text((x, row_y), t, font=f_row, fill=col)
                 x += text_w(d, t, f_row)
-            row_y += 60
+            row_y += line_h
 
     elif style == "02_letterbox":
+        ov_static = draw_grad_band(ov_static, 0, 620, 215, 0, (0, 0, 0))
+        ov_static = draw_grad_band(ov_static, 1340, H, 0, 200, (0, 0, 0))
         d = ImageDraw.Draw(ov_static)
         kicker = cfg.get("kicker", "")
         if kicker:
-            d.text((70, 240), kicker, font=tt(32, 500), fill=(172, 172, 172))
+            d.text((70, 238), kicker, font=tt(34, 750), fill=(248, 248, 248), stroke_width=4, stroke_fill=(0, 0, 0))
         fa = anton(84)
         for ln in hook_lines[:2]:
             while text_w(d, ln.upper(), fa) > W - 140 and fa.size > 44:
@@ -390,7 +435,7 @@ def build_overlays(cfg: dict, wm_full, static_png: str, hook_png: str):
             for tok in ln.upper().split():
                 clean = re.sub(r"[^A-Z0-9\?!]", "", tok)
                 col = YELLOW if clean in yellow_terms else (255, 255, 255)
-                d.text((x, ry), tok + " ", font=fa, fill=col)
+                d.text((x, ry), tok + " ", font=fa, fill=col, stroke_width=5, stroke_fill=(0, 0, 0))
                 x += text_w(d, tok + " ", fa)
             ry += int(fa.size * 1.24)
         ov_static = apply_wm_default(ov_static, wm_full)
@@ -556,7 +601,7 @@ def render_single(cfg: dict, defaults: dict):
     has_game_cam = bool(cfg.get("game_crop") or cfg.get("cam_crop")) and cfg["style"] != "02_letterbox"
     if has_game_cam:
         sub_y_default = {
-            "01_story_card": 985,
+            "01_story_card": 848,
             "03_split_game_cam": 772,
             "04_header_band": 1042,
             "05_native_tiktok": 815,
@@ -569,7 +614,7 @@ def render_single(cfg: dict, defaults: dict):
         work_dir, cid, shifted_subs, total_dur,
         y_pos=int(cfg.get("sub_y", sub_y_default)),
         font_size=int(cfg.get("sub_size", 64)),
-        stroke=int(cfg.get("sub_stroke", 0 if cfg["style"] == "02_letterbox" else 7)),
+        stroke=int(cfg.get("sub_stroke", 7)),
         highlight_words=cfg.get("highlight_words"),
     )
 
@@ -749,7 +794,7 @@ def render_single(cfg: dict, defaults: dict):
 
     if st == "01_story_card":
         if has_game_cam:
-            v_base = stack_uncropped_game_cam("#0C0D10", gy=410, gh=608, cy_pos=1024, ch=620)
+            v_base = stack_uncropped_game_cam("#0C0D10", gy=275, gh=608, cy_pos=889, ch=580)
         elif bg_mode == "blur":
             v_base = (
                 v_pre + "[vraw]split=2[vbg][va];" + blur_bg_filter("vbg") +

@@ -38,11 +38,24 @@ def sec_to_hms(sec: float) -> str:
     return f"{h:02d}:{m:02d}:{s:02d}"
 
 
+def sanitize_word(word: str) -> str:
+    """Clean ASR tokens: drop non-speech tags and strip excessive/lebay punctuation (!, .., ..., ?!)."""
+    w = html.unescape(re.sub(r"<[^>]+>", "", word)).strip()
+    if not w or re.match(r"^\[.*\]$", w) or re.match(r"^\(.*\)$", w):
+        return ""
+    # Strip lebay punctuation (!, .., ..., ?!, ??, trailing periods/commas) while preserving single clean '?'
+    has_q = "?" in w and "!" not in w
+    w = re.sub(r"[!.,;:\"\u201c\u201d\u2026]+", "", w).strip()
+    w = re.sub(r"\?+", "?" if has_q else "", w).strip()
+    return w
+
+
 def parse_vtt_words(vtt_path: str):
-    """Extract deduplicated word-level timestamps from YouTube auto-VTT."""
+    """Extract clean, non-duplicated word-level timestamps from YouTube auto-VTT."""
     with open(vtt_path, encoding="utf-8", errors="ignore") as f:
         raw = f.read()
 
+    has_c_tags = "<c>" in raw
     blocks = re.split(r"\n\s*\n", raw)
     words = []
     for blk in blocks:
@@ -55,54 +68,75 @@ def parse_vtt_words(vtt_path: str):
         parts = t_line.split("-->")
         cue_start = ts_to_sec(parts[0].strip().split()[0])
         cue_end = ts_to_sec(parts[1].strip().split()[0])
+        if cue_end - cue_start < 0.08:
+            # Skip 10ms static scroll-duplicate cues in YouTube rolling auto-VTT
+            continue
         text_lines = [ln for ln in lines if ln != t_line and not ln.startswith("WEBVTT") and not ln.isdigit()]
-        # Prefer lines with inline <timestamp><c>word</c> tags
         tagged = [ln for ln in text_lines if "<c>" in ln]
         if tagged:
             ln = tagged[-1]
-            # First word before first <timestamp>
-            first_match = re.search(r"^(.*?)<\d{2}:\d{2}:\d{2}\.\d{3}>", ln)
-            if first_match:
-                first_w = html.unescape(re.sub(r"<[^>]+>", "", first_match.group(1))).strip()
-                if first_w:
-                    words.append({"t": cue_start, "w": first_w})
-            for tm, wtxt in WORD_TAG_RE.findall(ln):
-                w_clean = html.unescape(re.sub(r"<[^>]+>", "", wtxt)).strip()
-                if w_clean:
-                    words.append({"t": ts_to_sec(tm), "w": w_clean})
-        elif text_lines:
+            tokens_raw = re.split(r"(<\d{2}:\d{2}:\d{2}\.\d{3}>)", ln)
+            cur_t = cue_start
+            for seg in tokens_raw:
+                tm_m = re.match(r"<(\d{2}:\d{2}:\d{2}\.\d{3})>", seg)
+                if tm_m:
+                    cur_t = ts_to_sec(tm_m.group(1))
+                else:
+                    raw_toks = html.unescape(re.sub(r"<[^>]+>", "", seg)).strip().split()
+                    for idx_t, tok in enumerate(raw_toks):
+                        w_clean = sanitize_word(tok)
+                        if w_clean:
+                            words.append({"t": round(cur_t + idx_t * 0.06, 3), "w": w_clean})
+        elif not has_c_tags and text_lines:
             plain = html.unescape(re.sub(r"<[^>]+>", "", text_lines[-1])).strip()
-            toks = plain.split()
+            toks = [sanitize_word(t) for t in plain.split()]
+            toks = [t for t in toks if t]
             if toks:
-                step = max(0.15, (cue_end - cue_start) / len(toks))
+                step = max(0.14, (cue_end - cue_start) / len(toks))
                 for i, tok in enumerate(toks):
-                    words.append({"t": cue_start + i * step, "w": tok})
+                    words.append({"t": round(cue_start + i * step, 3), "w": tok})
 
-    # Deduplicate overlapping roll-up words within 0.35s
+    # Deduplicate overlapping roll-up words within 0.30s
     dedup = []
     for item in sorted(words, key=lambda x: x["t"]):
-        if dedup and dedup[-1]["w"].lower() == item["w"].lower() and abs(item["t"] - dedup[-1]["t"]) < 0.35:
+        if dedup and dedup[-1]["w"].lower() == item["w"].lower() and abs(item["t"] - dedup[-1]["t"]) < 0.30:
             continue
         dedup.append(item)
     return dedup
 
 
-def group_phrases(words, clip_start: float = 0.0, clip_end: float = 1e9, max_words: int = 3):
-    """Group word list into crisp 2-3 word TikTok subtitle phrases shifted relative to clip_start."""
-    scoped = [w for w in words if clip_start <= w["t"] <= clip_end]
+def group_phrases(words, clip_start: float = 0.0, clip_end: float = 1e9, max_words: int = 3, replacements: dict = None):
+    """Group word list into tight 2-3 word karaoke phrases with exact per-word [s, e, w] timings."""
+    scoped = []
+    for w in words:
+        if clip_start <= w["t"] <= clip_end:
+            txt = w["w"]
+            if replacements:
+                txt = replacements.get(txt, replacements.get(txt.lower(), txt))
+            txt = sanitize_word(txt)
+            if txt:
+                scoped.append({"t": round(w["t"] - clip_start, 3), "w": txt})
+
+    # Assign tight per-word end timestamps (never early, never lingering late)
+    timed = []
+    dur_lim = max(0.0, clip_end - clip_start)
+    for i, item in enumerate(scoped):
+        s = item["t"]
+        nxt_s = scoped[i + 1]["t"] if i + 1 < len(scoped) else min(dur_lim, s + 0.45)
+        e = min(dur_lim, max(s + 0.12, min(nxt_s, s + 0.85)))
+        timed.append({"s": round(s, 3), "e": round(e, 3), "w": item["w"]})
+
     phrases = []
     buf = []
-    for item in scoped:
-        if buf and (len(buf) >= max_words or item["t"] - buf[-1]["t"] > 0.75):
-            st = round(buf[0]["t"] - clip_start, 2)
-            et = round(min(item["t"] - clip_start, buf[-1]["t"] - clip_start + 0.55), 2)
-            phrases.append({"start": st, "end": max(st + 0.2, et), "words": [b["w"] for b in buf]})
-            buf = []
-        buf.append(item)
+    for tok in timed:
+        if buf:
+            gap = tok["s"] - buf[-1]["e"]
+            if len(buf) >= max_words or gap > 0.65 or buf[-1]["w"].endswith("?"):
+                phrases.append({"start": buf[0]["s"], "end": buf[-1]["e"], "words": buf})
+                buf = []
+        buf.append(tok)
     if buf:
-        st = round(buf[0]["t"] - clip_start, 2)
-        et = round(min(clip_end - clip_start, buf[-1]["t"] - clip_start + 0.65), 2)
-        phrases.append({"start": st, "end": max(st + 0.2, et), "words": [b["w"] for b in buf]})
+        phrases.append({"start": buf[0]["s"], "end": buf[-1]["e"], "words": buf})
     return phrases
 
 
