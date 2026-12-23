@@ -13,11 +13,10 @@ Visual references:
   - Clear of top bar UI: `Y > 160px`
   - Clear of right-side action buttons: `X < 935px` across `Y: 900–1610px`
   - Clear of bottom caption/audio bar: `Y < 1630px`
-- **Watermark Placement (When Enabled):**
-  - Never covered by text, pop-ups, or subtitles.
-  - Default `100%` bottom position (`Y: 1449–1617px`, centered) for Styles `02`, `03`, `04`, `05`, `06`.
-  - Top-center Safe Zone (`Y: 260–355px`, `80–88%` scale) for Styles `01` & `07`.
-  - In Pillow, never pass the watermark itself as the mask (`ov.paste(w_s, pos, w_s)`) because it squares alpha and washes it out; paste onto an empty RGBA canvas then `Image.alpha_composite`.
+- **Watermark Placement (When Enabled — Subtle & Rule-Compliant):**
+  - **Strictly inside the official Safe Zone (`Y: 1449–1617px`, centered):** NEVER place at the top edge (`Y < 160px`) or bottom caption edge (`Y > 1630px`), and NEVER cover it with text, subtitles, hook cards, or pop-ups.
+  - **Discreet Scale & Opacity Defaults:** Render smaller (`wm_scale: 0.68`, ~68% scaled tightly around its exact official Safe Zone center) and softer opacity (`wm_opacity: 0.48`, ~48%) so viewers stay focused on the content rather than immediately clocking a campaign badge, while remaining clearly legible and 100% compliant for Motion Klip verification/claims.
+  - In Pillow, never pass the watermark itself as the mask (`ov.paste(w_s, pos, w_s)`) because it squares alpha and washes it out; adjust only the alpha band cleanly then `Image.alpha_composite`.
 
 ---
 

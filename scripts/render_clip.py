@@ -108,16 +108,21 @@ def draw_grad_band(img: Image.Image, y0: int, y1: int, a0: int, a1: int, rgb=(0,
     return Image.alpha_composite(img, ov)
 
 
-def load_wm(wm_path):
+def load_wm(wm_path, opacity: float = 0.48):
     if not wm_path or not os.path.exists(wm_path):
         return None
     wm = Image.open(wm_path).convert("RGBA")
     if wm.size != (W, H):
         wm = wm.resize((W, H), Image.LANCZOS)
+    op = max(0.15, min(1.0, float(opacity)))
+    if op < 0.999:
+        r, g, b, a = wm.split()
+        a = a.point(lambda v: int(round(v * op)))
+        wm = Image.merge("RGBA", (r, g, b, a))
     return wm
 
 
-def paste_wm_top(img: Image.Image, wm_full, y_center: int = 355, scale: float = 0.88) -> Image.Image:
+def paste_wm_top(img: Image.Image, wm_full, y_center: int = 355, scale: float = 0.68) -> Image.Image:
     if wm_full is None:
         return img
     bbox = wm_full.getbbox()
@@ -132,10 +137,25 @@ def paste_wm_top(img: Image.Image, wm_full, y_center: int = 355, scale: float = 
     return Image.alpha_composite(img, ov)
 
 
-def apply_wm_default(img: Image.Image, wm_full) -> Image.Image:
+def apply_wm_default(img: Image.Image, wm_full, scale: float = 0.68) -> Image.Image:
+    """Place watermark discreetly scaled around its exact original Safe Zone center (never top/bottom edge, never covered)."""
     if wm_full is None:
         return img
-    return Image.alpha_composite(img, wm_full)
+    sc = max(0.35, min(1.0, float(scale)))
+    if sc >= 0.999:
+        return Image.alpha_composite(img, wm_full)
+    bbox = wm_full.getbbox()
+    if not bbox:
+        return img
+    cx = (bbox[0] + bbox[2]) // 2
+    cy = (bbox[1] + bbox[3]) // 2
+    crop = wm_full.crop(bbox)
+    nw = max(1, int(round(crop.width * sc)))
+    nh = max(1, int(round(crop.height * sc)))
+    w_s = crop.resize((nw, nh), Image.LANCZOS)
+    ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ov.paste(w_s, (cx - nw // 2, cy - nh // 2))
+    return Image.alpha_composite(img, ov)
 
 
 def draw_native_boxes(img: Image.Image, lines, font, y: int):
@@ -375,7 +395,7 @@ def build_subtitle_track(work_dir: str, clip_id: str, phrases, total_dur: float,
     return concat_txt, y_pos - (band_h - font_size) // 2
 
 
-def build_overlays(cfg: dict, wm_full, static_png: str, hook_png: str):
+def build_overlays(cfg: dict, wm_full, static_png: str, hook_png: str, wm_scale: float = 0.68):
     style = cfg["style"]
     ov_static = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     ov_hook = None
@@ -385,17 +405,17 @@ def build_overlays(cfg: dict, wm_full, static_png: str, hook_png: str):
 
     if style == "01_story_card":
         if has_game_cam:
-            # Safe-Zone lifted stack: WM at Y=185, Game at Y=275..883, Cam at Y=889..1469 (above TikTok caption zone!)
+            # Safe-Zone lifted stack: Game at Y=275..883, Cam at Y=889..1469, WM cleanly in official Safe Zone below cam (Y~1480..1590)
             ov_static = draw_grad_band(ov_static, 0, 275, 175, 40, (10, 11, 14))
             ov_static = draw_grad_band(ov_static, 1450, H, 0, 230, (10, 11, 14))
             ImageDraw.Draw(ov_static).rectangle([0, 883, W, 889], fill=(12, 13, 16, 255))
-            ov_static = paste_wm_top(ov_static, wm_full, y_center=185, scale=0.78)
+            ov_static = apply_wm_default(ov_static, wm_full, scale=wm_scale)
         else:
             ov_static = draw_grad_band(ov_static, 0, 490, 255, 255, (12, 13, 16))
             ov_static = draw_grad_band(ov_static, 490, 610, 255, 0, (12, 13, 16))
             ov_static = draw_grad_band(ov_static, 1080, 1230, 0, 255, (12, 13, 16))
             ov_static = draw_grad_band(ov_static, 1230, H, 255, 255, (12, 13, 16))
-            ov_static = paste_wm_top(ov_static, wm_full, y_center=355, scale=0.88)
+            ov_static = apply_wm_default(ov_static, wm_full, scale=wm_scale)
 
         ov_hook = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         d = ImageDraw.Draw(ov_hook)
@@ -455,7 +475,7 @@ def build_overlays(cfg: dict, wm_full, static_png: str, hook_png: str):
                 d.text((x, ry), tok + " ", font=fa, fill=col, stroke_width=5, stroke_fill=(0, 0, 0))
                 x += text_w(d, tok + " ", fa)
             ry += int(fa.size * 1.24)
-        ov_static = apply_wm_default(ov_static, wm_full)
+        ov_static = apply_wm_default(ov_static, wm_full, scale=wm_scale)
 
     elif style == "03_split_game_cam":
         ov_static = draw_grad_band(ov_static, 1380, H, 0, 210, (0, 0, 0))
@@ -468,7 +488,7 @@ def build_overlays(cfg: dict, wm_full, static_png: str, hook_png: str):
                 draw_native_boxes(ov_hook, hook_lines, tt(52, 750), 235 if has_game_cam else 220)
             else:
                 draw_native_boxes(ov_static, hook_lines, tt(54, 700), 220)
-        ov_static = apply_wm_default(ov_static, wm_full)
+        ov_static = apply_wm_default(ov_static, wm_full, scale=wm_scale)
 
     elif style == "04_header_band":
         # Outlined centered white-with-thick-black-stroke header on pure white band
@@ -490,7 +510,7 @@ def build_overlays(cfg: dict, wm_full, static_png: str, hook_png: str):
         if has_game_cam:
             d.rectangle([0, 1078, W, 1084], fill=(0, 0, 0, 255))
         ov_static = draw_grad_band(ov_static, 1360, H, 0, 215, (0, 0, 0))
-        ov_static = apply_wm_default(ov_static, wm_full)
+        ov_static = apply_wm_default(ov_static, wm_full, scale=wm_scale)
 
     elif style == "05_native_tiktok":
         if has_game_cam:
@@ -502,7 +522,7 @@ def build_overlays(cfg: dict, wm_full, static_png: str, hook_png: str):
                 draw_native_boxes(ov_hook, hook_lines, mont(48, 800), 275 if has_game_cam else 240)
             else:
                 draw_native_boxes(ov_static, hook_lines, mont(50, 800), 240)
-        ov_static = apply_wm_default(ov_static, wm_full)
+        ov_static = apply_wm_default(ov_static, wm_full, scale=wm_scale)
 
     elif style == "06_classic_meme":
         # Editorial bold-black centered white header + cinematic 16:9 middle window + subtitle below video
@@ -524,7 +544,7 @@ def build_overlays(cfg: dict, wm_full, static_png: str, hook_png: str):
         if has_game_cam:
             d.rectangle([0, 1044, W, 1050], fill=(0, 0, 0, 255))
         ov_static = draw_grad_band(ov_static, 1360, H, 0, 215, (0, 0, 0))
-        ov_static = apply_wm_default(ov_static, wm_full)
+        ov_static = apply_wm_default(ov_static, wm_full, scale=wm_scale)
 
     elif style == "07_deadpan_quote":
         if has_game_cam:
@@ -541,7 +561,7 @@ def build_overlays(cfg: dict, wm_full, static_png: str, hook_png: str):
             dq.text(((W - tw) // 2, 950 if has_game_cam else 895), quote, font=fq, fill=(255, 255, 255), stroke_width=7, stroke_fill=(0, 0, 0))
             if hide_hook:
                 ov_hook = target_im
-        ov_static = paste_wm_top(ov_static, wm_full, y_center=260, scale=0.82)
+        ov_static = apply_wm_default(ov_static, wm_full, scale=wm_scale)
 
     else:
         raise ValueError(f"Unsupported style: {style}")
@@ -566,7 +586,9 @@ def render_single(cfg: dict, defaults: dict):
         print(f"WARNING [{cid}]: source video is {src_info['width']}x{src_info['height']} (<720p) — re-download >=1080p for crisp HD output!")
 
     wm_path = cfg.get("watermark_png") if "watermark_png" in cfg else defaults.get("watermark_png")
-    wm_full = load_wm(wm_path)
+    wm_opacity = float(cfg.get("wm_opacity", defaults.get("wm_opacity", 0.48)))
+    wm_scale = float(cfg.get("wm_scale", defaults.get("wm_scale", 0.68)))
+    wm_full = load_wm(wm_path, opacity=wm_opacity)
 
     scene_s, scene_e = cfg["scene"]
     scene_mp4 = extract_segment(cfg["raw"], scene_s, scene_e - scene_s, os.path.join(work_dir, f"{cid}_scene.mp4"), audio=True)
@@ -594,7 +616,7 @@ def render_single(cfg: dict, defaults: dict):
 
     static_png = os.path.join(work_dir, f"{cid}_static.png")
     hook_png = os.path.join(work_dir, f"{cid}_hook.png")
-    has_hook_png = build_overlays(cfg, wm_full, static_png, hook_png)
+    has_hook_png = build_overlays(cfg, wm_full, static_png, hook_png, wm_scale=wm_scale)
 
     # Prepare contextual visual pop-ups / authentic reaction memes (supports resources/memes/ shorthand)
     popups_prepared = []

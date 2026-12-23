@@ -124,6 +124,7 @@ Reference [7-styles-guide.md](./references/7-styles-guide.md), [master-board-7-s
    ```
 3. **Render with [render_clip.py](./scripts/render_clip.py)** using `batch_config.json`:
    - Set `watermark_png` to `null` (or omit) when no watermark is needed; supply the verified PNG path for campaign/brand clips.
+   - **Subtle Compliant Watermark Defaults:** For Motion Klip / campaign clips, `render_clip.py` automatically renders the watermark smaller (`"wm_scale": 0.68`) and softer (`"wm_opacity": 0.48`) centered strictly inside the official Safe Zone (`Y: 1449–1617` — NEVER pushed to the top/bottom edges and NEVER covered by subtitles, headers, or pop-ups) so it stays discreet for organic viewers while remaining 100% compliant for claim verification.
    - The engine automatically applies **Lanczos scaling**, subtle **`unsharp`** on cropped/upscaled facecam & gameplay panes, and exports **H.264 High@4.2 `CRF 17` `1080×1920` 30fps**.
    - Example gaming + blur/solid background + multi-SFX + authentic reaction meme config snippet:
      ```json
