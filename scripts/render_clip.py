@@ -642,7 +642,7 @@ def build_overlays(cfg: dict, wm_full, static_png: str, hook_png: str, wm_scale:
                     f08 = tt(f08.size - 2, 600)
             target_im = draw_centered_caption(
                 target_im, lines_08, f08, y_center=int(cfg.get("caption_y", 1045)),
-                line_mult=1.22, stroke_w=2, shadow_blur=3, shadow_alpha=95, shadow_offset=(0, 2),
+                line_mult=1.22, stroke_w=3, shadow_blur=4, shadow_alpha=110, shadow_offset=(0, 2),
             )
             if hide_hook:
                 ov_hook = target_im
@@ -662,7 +662,7 @@ def build_overlays(cfg: dict, wm_full, static_png: str, hook_png: str, wm_scale:
                     f09 = tt(f09.size - 2, 600)
             target_im = draw_centered_caption(
                 target_im, lines_09, f09, y_center=int(cfg.get("caption_y", 1135)),
-                line_mult=1.22, stroke_w=2, shadow_blur=3, shadow_alpha=95, shadow_offset=(0, 2),
+                line_mult=1.22, stroke_w=3, shadow_blur=4, shadow_alpha=110, shadow_offset=(0, 2),
             )
             if hide_hook:
                 ov_hook = target_im
@@ -800,7 +800,7 @@ def render_single(cfg: dict, defaults: dict):
         "10_fullbleed_caption": "poppins_clean",
     }.get(cfg["style"], "montserrat_caps")
     sub_default_size = 50 if sub_style in ("tiktok_classic", "poppins_clean") else (56 if sub_style == "editorial_sentence" else 60)
-    sub_default_stroke = 2 if sub_style == "tiktok_classic" else (3 if sub_style == "poppins_clean" else (8 if sub_style == "editorial_sentence" else 9))
+    sub_default_stroke = 3 if sub_style in ("tiktok_classic", "poppins_clean") else (8 if sub_style == "editorial_sentence" else 9)
     sub_concat, sub_y = build_subtitle_track(
         work_dir, cid, shifted_subs, total_dur,
         y_pos=int(cfg.get("sub_y", sub_y_default)),
