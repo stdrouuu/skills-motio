@@ -3,7 +3,7 @@ name: motio
 description: >-
   Universal HD vertical clipping & aesthetic velocity-edit workflow (TikTok/Reels/Shorts)
   for any creator, VOD, podcast, K-pop/fan-edit, personal channel, agency, or Motion Klip
-  campaign. Ships 8 vertical clipping frames (7 proven clip styles + Safe Zone spec at 30fps)
+  campaign. Ships 11 vertical clipping frames (10 proven clip styles + Safe Zone spec at 30fps)
   and an expandable Edit Styles system (Style 01: Soft Dreamy Velocity full-bleed 9:16;
   Style 02: Dreamy Square AE Speed-Graph 1:1 in black 9:16 with 85%-ease fast-slow graphs,
   7-tap optical-flow RSMB Pro, 2-clip seamless whip-pans, 9-tap radial/spin blur, ghost_morph,
@@ -35,7 +35,7 @@ Save tokens strictly in **chat explanations**, **NEVER** cut corners on research
 Unless the user already specified everything in their prompt, run 1 concise `ask_question` round (max 4 questions, put the recommended option first):
 
 1. **Project mode & source video:**
-   - `(Recommended) Clipping Mode — 7 Vertical Clip Styles + Safe Zone (30fps VOD/podcast/gaming clips with hooks & subtitles)`
+   - `(Recommended) Clipping Mode — 10 Vertical Clip Styles + Safe Zone (30fps VOD/podcast/interview/fancam clips with hooks & subtitles)`
    - `Edit Style Mode — Style 01: Soft Dreamy Velocity (full 9:16 60fps) or Style 02: Dreamy Square AE Speed-Graph (1:1 in black 9:16 60fps with 7-tap Flow-RSMB & 2-clip AE whip-pans)`
    - `Motion Klip campaign (auto-check rules, official watermark & hashtags in Discord — supports both Clipping & Edit Style modes)`
    - `Audit Discord Motion Klip first to find promising campaigns`
@@ -95,7 +95,7 @@ Reference [7-styles-guide.md](./references/7-styles-guide.md), [master-board-7-s
    - Always extract and visually inspect candidate B-roll & scene frames with `read_file` before rendering.
 3. **1:1 Hook Sync & Muted Live Audio:** When TikTok voiceover is enabled, on-screen hook text and spoken TTS must match **1:1 word-for-word**. Mute live stream audio completely during the hook; start live audio cleanly when the main scene begins.
 4. **Dynamic Word-by-Word Yellow Karaoke Subtitles & Typography System (Mandatory):**
-   - **Active Word Highlight & Font System:** Subtitles use **`Montserrat Black` (`900`, ALL CAPS, `#FFE01E` active yellow + `#FFFFFF` inactive + `9px` black stroke)** across Styles `01`–`05` & `07` (and **`Plus Jakarta Sans ExtraBold`** sentence-case with identical `#FFFFFF` + `#FFE01E` active yellow karaoke directly below the 16:9 video in Style `06`). Hook fonts match the reference system: `Montserrat Black` ALL CAPS for Style `01` Story Card, `Anton` for Style `02`, centered white-with-black-stroke `Plus Jakarta Sans Bold` for Style `04` Header Band, `Montserrat ExtraBold` for Style `05` Native Vertical boxes, and centered pure-black `Plus Jakarta Sans ExtraBold` over 16:9 video for Style `06`.
+   - **Active Word Highlight & Font System:** Subtitles use **`Montserrat Black` (`900`, ALL CAPS, `#FFE01E` active yellow + `#FFFFFF` inactive + `9px` black stroke)** across Styles `01`–`05` & `07`, **`Plus Jakarta Sans ExtraBold`** sentence-case directly below the 16:9 video in Style `06`, **`TikTok Sans Bold` (`650`, `5px` black outline + subtle shadow)** in Styles `08_square_quote` (1:1 square on pure black) & `09_cinema_letterbox` (16:9 widescreen on pure black), and **`Poppins Bold` (`700`, soft dark Gaussian drop shadow, no heavy stroke)** in Style `10_fullbleed_caption` (full-bleed 9:16). Hook fonts match the reference system: `Montserrat Black` ALL CAPS for Style `01` Story Card, `Anton` for Style `02`, centered white-with-black-stroke `Plus Jakarta Sans Bold` for Style `04` Header Band, `Montserrat ExtraBold` for Style `05` Native Vertical boxes, centered pure-black `Plus Jakarta Sans ExtraBold` over 16:9 video for Style `06`, `TikTok Sans Bold` (`650`) for Styles `08`–`09`, and `Poppins Bold` for Style `10`.
    - **Exact Timing:** Word-by-word karaoke timing (`{"s", "e", "w"}` per word, 2–3 words per phrase) synced tightly to speech (never appearing early, never lingering late).
    - **No Lebay Punctuation:** Strip excessive/dramatic punctuation (`!`, `..`, `...`, `?!`, `??`, trailing commas/periods) — keep words clean and natural (only keep a single `?` on genuine questions).
    - **Strict Context & Audio Verification (Zero ASR Slop):** NEVER blindly trust raw YouTube auto-VTT. Always inspect the parsed `*_subs.json` and, whenever audio has music, overlap, slang, creator names, or game/hero names (e.g. `Chou` misheard as `cow`, `Beatrix` as `beat`, `Halim` as `Alim`), listen to the clip's WAV audio via `read_file` and correct every misheard word and timestamp before rendering.

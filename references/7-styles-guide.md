@@ -1,4 +1,4 @@
-# 7 Base Vertical Styles, Safe Zone & Visual Pop-up Spec (`/motio`)
+# 10 Base Vertical Styles, Safe Zone & Visual Pop-up Spec (`/motio`)
 
 Visual references:
 - `../resources/visual/master-board-7-styles.png`
@@ -25,6 +25,8 @@ Visual references:
   - `../resources/fonts/Montserrat-Black.ttf` / `Montserrat-ExtraBold.ttf` (primary ALL CAPS word-by-word yellow karaoke subtitles across Styles `01`–`05` & `07`, Style `01` Story Card hook, Style `05` Native Vertical hook boxes)
   - `../resources/fonts/Anton-Regular.ttf` (Style `02` display headline)
   - `../resources/fonts/PlusJakartaSans-Bold.ttf` / `PlusJakartaSans-ExtraBold.ttf` (Style `04` centered white-fill + thick-black-stroke header band; Style `06` editorial centered bold black header + clean lower-frame karaoke subtitle)
+  - `../resources/fonts/TikTokSans-VF.ttf` (Style `08` centered outlined quote over 1:1 square on pure black; Style `09` lower-in-frame outlined caption over uncropped 16:9 on pure black; `weight=650`, `5px` black stroke + subtle drop shadow)
+  - `../resources/fonts/Poppins-Bold.ttf` (Style `10` clean geometric lower-mid white caption with soft dark Gaussian drop shadow over full-bleed `9:16`)
 - **Color Palette:** Pure neutrals (`#FFFFFF`, `#111113`, `#000000`) + max **1 accent color per clip** (`#FFE01E` active spoken karaoke yellow, `#D62424` red for Style `01` card highlights).
 - **Strict HD Standard (No Blur):** Source stream `>= 1080p`, intermediate `CRF 15`, `flags=lanczos` scaling, subtle `unsharp=3:3:0.35:3:3:0.0` on upscaled facecam panes, final `libx264 High@4.2 CRF 17`.
 - **Uncropped Gameplay + Facecam Rule (Mandatory for Gaming VODs):**
@@ -43,9 +45,9 @@ Visual references:
 
 ---
 
-## 3. Summary of All 7 Base Styles (`1080 × 1920`)
+## 3. Summary of All 10 Base Styles (`1080 × 1920`)
 
-| ID | Style Name | Best For | Hook Placement | Subtitle Placement | Watermark (If Used) |
+| ID | Style Name | Best For | Hook / Caption Placement | Subtitle Placement | Watermark (If Used) |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `01_story_card` | Viral Story Card | Big deals, stories, emotional reveals | Tight auto-height white card (`Montserrat Black` ALL CAPS, `0..hook_dur`) | Seam / Center (`Montserrat Black` ALL CAPS karaoke) | Top (`Y: 185` game+cam / `355` full) |
 | `02_letterbox` | Letterbox Display | 16:9 studio/podcast needing giant headline | Top bar (`Anton` display + crisp stroked kicker) | Bottom bar (`Montserrat Black` ALL CAPS karaoke, `Y: 1295`) | Bottom default |
@@ -54,3 +56,6 @@ Visual references:
 | `05_native_tiktok` | Native Vertical | Organic full-bleed IRL / vlog FYP feel | Native white boxes (`Montserrat ExtraBold`, `Y: 240`) | Lower third (`Montserrat Black` ALL CAPS karaoke, `Y: 1255`) | Bottom default |
 | `06_classic_meme` | Editorial Meme Header | Bold reaction / entertainment clips | White top band, centered pure black `Plus Jakarta Sans ExtraBold` + 16:9 video below | Directly below 16:9 video (`Plus Jakarta Sans ExtraBold` karaoke, `Y: 1225`) | Bottom default |
 | `07_deadpan_quote` | Deadpan Center Quote | Blunders, horror, short deadpan comedy | Single lowercase quoted line (`Y: 895`) | Optional (`Montserrat Black` karaoke) | Top (`Y: 260`) |
+| `08_square_quote` | Square Quote | Fancams, K-pop moments, short quotes | `1080×1080` square (`Y: 380..1460`) on `#000`, centered `TikTok Sans` (`650`) white + `5px` black outline (`Y: 1045`) | Optional (`TikTok Sans` karaoke, `Y: 1290`) | Bottom black bar (Safe Zone) |
+| `09_cinema_letterbox` | Cinema Letterbox | Interviews, variety reactions, talk shows | Uncropped `16:9` (`Y: 656..1264`) on `#000`, centered 1–2 line `TikTok Sans` (`650`) white + `5px` outline inside lower video (`Y: 1135`) | Optional (`TikTok Sans` karaoke below 16:9, `Y: 1315`) | Bottom black bar (Safe Zone) |
+| `10_fullbleed_caption` | Full-Bleed Caption | Stage clips, behind-the-scenes, POV reels | Full-bleed `9:16` + subtle bottom scrim, centered `Poppins Bold` white + soft dark Gaussian shadow (`Y: 1235`) | Optional (`Poppins Bold` karaoke, `Y: 1365`) | Bottom default (Safe Zone) |

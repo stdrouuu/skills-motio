@@ -14,9 +14,9 @@
 
 ---
 
-## Vertical Clipping System (8-Frame Spec: 7 Clip Styles + Safe Zone)
+## Vertical Clipping System (11-Frame Spec: 10 Clip Styles + Safe Zone)
 
-![motio — 7 Vertical Clip Styles + Safe Zone Spec](./resources/visual/master-board-7-styles.png)
+![motio — 10 Vertical Clip Styles + Safe Zone Spec](./resources/visual/master-board-7-styles.png)
 
 ## Edit Styles System (Expandable — Styles 01 & 02 Live)
 
@@ -27,7 +27,7 @@
 ## Features
 - **Universal Clipping + Grill-Me Intake:** Works for any creator, personal channel, client, or agency. Starts every batch with a quick multiple-choice intake (source, watermark: none/local/Drive/Discord, hook style, voiceover, SFX, visual pop-ups).
 - **Motion Klip Auto-Context:** Mentioning Motion Klip automatically triggers Windows UIA Discord Desktop inspection to verify up-to-date campaign rules, official watermark PNG, allowed source channels, and mandatory hashtag order.
-- **7 Proven TikTok FYP Clipping Layouts (+ Safe Zone Map):** `01_story_card`, `02_letterbox`, `03_split_game_cam`, `04_header_band`, `05_native_tiktok`, `06_classic_meme`, `07_deadpan_quote` (using native `TikTokSans-VF` & `Anton` fonts inside verified Safe Zones).
+- **10 Proven TikTok FYP Clipping Layouts (+ Safe Zone Map):** `01_story_card`, `02_letterbox`, `03_split_game_cam`, `04_header_band`, `05_native_tiktok`, `06_classic_meme`, `07_deadpan_quote`, `08_square_quote` (1:1 square on black + `TikTok Sans` quote), `09_cinema_letterbox` (16:9 widescreen on black + lower-in-frame `TikTok Sans` caption), and `10_fullbleed_caption` (full 9:16 + `Poppins Bold` soft-shadow caption), using verified `Montserrat`, `Anton`, `Plus Jakarta Sans`, `TikTok Sans`, and `Poppins` fonts inside Safe Zones.
 - **Expandable `60fps` Edit Styles System (`01` & `02`):**
   - **Style `01` — Soft Dreamy Velocity** (`scripts/render_dreamy_velocity.py`): Full-bleed `9:16` `60fps` `C²` velvet optical-flow slow-mo (`0.30×`), alternating smooth zoom/pan/tilt, radial ripple + 6-blade HDR hexagonal camera lens blur, Polaroid scrapbook pops, mid-beat B&W snap, and Pro-Mist dreamy grading.
   - **Style `02` — Dreamy Square AE Speed-Graph** (`scripts/render_dreamy_square_ae.py`): `1080×1080` square framed in pure black `9:16` (`Y: 310–1390`, clean bottom watermark gap) with true 85%-ease AE Speed Graphs (`3.20× -> 0.22× -> 2.55×`), 7-tap motion-vector RSMB Pro along live DIS optical flow, 2-clip seamless whip-pans (`108px` blur), 9-tap radial+spin blur, `0.28s` `ghost_morph`, pastel RGB prism, square Polaroid pops, extra-dreamy Pro-Mist grading, and `±5ms` BPM/kick-onset beat lock (`scripts/analyze_beats.py`).
@@ -98,18 +98,18 @@ skills-motio/
 ├── scripts/
 │   ├── tiktok_tts.py                  # TikTok TTS generator (en_us_001 / id_001)
 │   ├── vtt_to_subs.py                 # YouTube VTT downloader & phrase parser
-│   ├── render_clip.py                 # HD CRF 17 7-style FFmpeg + Pillow clip renderer (30fps)
+│   ├── render_clip.py                 # HD CRF 17 10-style FFmpeg + Pillow clip renderer (30fps)
 │   ├── analyze_beats.py               # Precision +-5ms BPM/kick-onset & spectral-flux beat analyzer
 │   ├── render_dreamy_velocity.py      # Edit Style 01: 60fps full-bleed Soft Dreamy Velocity renderer
 │   ├── render_dreamy_square_ae.py     # Edit Style 02: 60fps Square AE Speed-Graph + 7-tap RSMB renderer
 │   └── qc_clips.py                    # Bitrate, audio loudness & visual QC sheet
 ├── references/
-│   ├── 7-styles-guide.md              # 7 clipping layouts, Safe Zone & pop-up specs
+│   ├── 7-styles-guide.md              # 10 clipping layouts, Safe Zone & pop-up specs
 │   ├── edit-styles-guide.md           # Expandable Edit Styles specs (Styles 01 & 02)
 │   └── discord-uia-workflow.md        # Windows UIA Discord Desktop audit guide
 ├── resources/
 │   ├── brand/                         # motio logos, icon mark, geometry, brand sheet
-│   ├── fonts/                         # TikTokSans-VF.ttf, Anton-Regular.ttf
+│   ├── fonts/                         # Montserrat, Anton, PlusJakartaSans, TikTokSans-VF, Poppins-Bold
 │   ├── memes/                         # Starter authentic reaction memes
 │   ├── sfx/                           # 21 curated meme SFX (incl. get_out.mp3)
 │   └── visual/                        # master-board-7-styles.png, master-board-edit-styles.png, safe-zone-map.png
