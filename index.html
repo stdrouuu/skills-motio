@@ -176,6 +176,7 @@ h3{margin:0;font-size:1.08rem;letter-spacing:-.01em;font-weight:560}
 .meta h3{font-size:1rem}
 .card p{margin:4px 0 0;font-size:.86rem;color:var(--muted);line-height:1.45}
 .fps{display:inline-block;margin-top:8px;padding:2px 7px;border-radius:6px;border:1px solid var(--line-2);font-family:var(--mono);font-size:.72rem;color:var(--muted)}
+.fps.kpop{margin-left:6px;background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:700}
 .frame.broken{display:grid;place-items:center;text-align:center;padding:16px;font-size:.85rem;color:var(--muted)}
 .empty{display:none;padding:56px 20px;text-align:center;border:1px dashed var(--line-2);border-radius:var(--r-card)}
 .empty.show{display:block}
@@ -417,6 +418,7 @@ footer{margin-top:120px;border-top:1px solid var(--line)}
         <div class="seg" role="group" aria-label="Filter by mode">
           <button type="button" data-filter="all" aria-pressed="true">All<span class="n" data-count="all"></span></button>
           <button type="button" data-filter="clip" aria-pressed="false">Clipping · 30fps<span class="n" data-count="clip"></span></button>
+          <button type="button" data-filter="kpop" aria-pressed="false">K-Pop · 30fps<span class="n" data-count="kpop"></span></button>
           <button type="button" data-filter="edit" aria-pressed="false">Edit · 60fps<span class="n" data-count="edit"></span></button>
         </div>
       </div>
@@ -639,9 +641,9 @@ const STYLES=[
   {id:"05",mode:"clip",key:"05_native_tiktok",name:"Native Vertical",img:"05-native-vertical",line:"Full-bleed 9:16 with organic native text boxes.",best:"Vlogs, food, IRL",tags:"native vlog irl full"},
   {id:"06",mode:"clip",key:"06_classic_meme",name:"Classic Meme",img:"06-classic-meme",line:"Bold black white-band header over a 16:9 frame and lower karaoke sub.",best:"Reaction moments",tags:"meme reaction funny"},
   {id:"07",mode:"clip",key:"07_deadpan_quote",name:"Deadpan Quote",img:"07-deadpan-quote",line:"A minimal centered quote with a bottom-right facecam.",best:"One-liners, gaming quotes",tags:"quote deadpan gaming facecam"},
-  {id:"08",mode:"clip",key:"08_square_quote",name:"Square Quote",img:"08-square-quote",line:"1:1 square frame on pure black with centered outlined TikTok Sans quote.",best:"Fancams, K-pop moments, short quotes",tags:"square quote kpop fancam black minimal"},
-  {id:"09",mode:"clip",key:"09_cinema_letterbox",name:"Cinema Letterbox",img:"09-cinema-letterbox",line:"Uncropped 16:9 widescreen on pure black with lower-in-frame TikTok Sans caption.",best:"Interviews, variety reactions, talk shows",tags:"letterbox cinema interview widescreen black"},
-  {id:"10",mode:"clip",key:"10_fullbleed_caption",name:"Full-Bleed Caption",img:"10-fullbleed-caption",line:"Full-bleed 9:16 vertical with clean geometric Poppins Bold soft-shadow caption.",best:"Behind-the-scenes, concert moments, POV reels",tags:"fullbleed vertical poppins caption pov stage"},
+  {id:"08",mode:"clip",kpop:true,key:"08_square_quote",name:"Square Quote",img:"08-square-quote",line:"K-Pop 1:1 square frame on pure black with centered outlined TikTok Sans quote.",best:"K-Pop fancams, idol moments, short quotes",tags:"square quote kpop fancam black minimal"},
+  {id:"09",mode:"clip",kpop:true,key:"09_cinema_letterbox",name:"Cinema Letterbox",img:"09-cinema-letterbox",line:"K-Pop uncropped 16:9 widescreen on pure black with lower-in-frame TikTok Sans caption.",best:"K-Pop interviews, variety reactions, talk shows",tags:"letterbox cinema kpop interview widescreen black"},
+  {id:"10",mode:"clip",kpop:true,key:"10_fullbleed_caption",name:"Full-Bleed Caption",img:"10-fullbleed-caption",line:"K-Pop full-bleed 9:16 vertical with clean geometric Poppins Bold soft-shadow caption.",best:"K-Pop behind-the-scenes, concert moments, POV reels",tags:"fullbleed vertical kpop poppins caption pov stage"},
   {id:"01",mode:"edit",key:"01_soft_dreamy_velocity",name:"Soft Dreamy Velocity",img:"e01-dreamy-velocity",line:"60fps DIS optical flow, Pro-Mist Orton grade, 0.30× slow-mo.",best:"K-pop fancams, highlights",tags:"kpop fancam edit velocity dreamy music"},
   {id:"01B",mode:"edit",key:"01_soft_dreamy_velocity",name:"Ripple + HDR Lens Blur",img:"e01b-ripple-bokeh",line:"Radial ripple warp, 6-blade hexagonal bokeh, filmic flash.",best:"Beat drops, transitions",tags:"kpop edit ripple bokeh blur transition"},
   {id:"01C",mode:"edit",key:"01_soft_dreamy_velocity",name:"Scrapbook Polaroid Pop",img:"e01c-scrapbook",line:"Tilted archival card with washi tape on double beats.",best:"Accents on double beats",tags:"kpop edit scrapbook polaroid"}
@@ -755,11 +757,11 @@ $("#motionBtn").addEventListener("click",()=>setMotion(!motionOn));
 
 /* Gallery */
 const grid=$("#grid");let filter="all",view=[];
-["all","clip","edit"].forEach(k=>document.querySelector(`[data-count="${k}"]`).textContent=k==="all"?STYLES.length:STYLES.filter(s=>s.mode===k).length);
+["all","clip","kpop","edit"].forEach(k=>document.querySelector(`[data-count="${k}"]`).textContent=k==="all"?STYLES.length:(k==="kpop"?STYLES.filter(s=>s.kpop).length:STYLES.filter(s=>s.mode===k).length));
 function render(){
   const q="";
-  view=STYLES.map((s,i)=>({...s,i})).filter(s=>(filter==="all"||s.mode===filter)&&(!q||(s.name+" "+s.tags+" "+s.best+" "+s.key).toLowerCase().includes(q)));
-  grid.innerHTML=view.map(s=>`<button class="card" type="button" data-i="${s.i}"><div class="frame"><img src="${IMG[s.img]}" width="540" height="964" alt="" loading="lazy"></div><div class="meta"><span class="num mono">${s.id}</span><h3>${s.name}</h3></div><p>${s.best}</p><span class="fps">${s.mode==="clip"?"30fps clip":"60fps edit"}</span></button>`).join("");
+  view=STYLES.map((s,i)=>({...s,i})).filter(s=>(filter==="all"||(filter==="kpop"?!!s.kpop:s.mode===filter))&&(!q||(s.name+" "+s.tags+" "+s.best+" "+s.key).toLowerCase().includes(q)));
+  grid.innerHTML=view.map(s=>`<button class="card" type="button" data-i="${s.i}"><div class="frame"><img src="${IMG[s.img]}" width="540" height="964" alt="" loading="lazy"></div><div class="meta"><span class="num mono">${s.id}</span><h3>${s.name}</h3></div><p>${s.best}</p><span class="fps">${s.mode==="clip"?"30fps clip":"60fps edit"}</span>${s.kpop?'<span class="fps kpop">K-POP</span>':""}</button>`).join("");
   grid.querySelectorAll("img").forEach(im=>im.addEventListener("error",()=>{const f=im.parentElement;f.classList.add("broken");f.textContent="Preview failed to load"},{once:true}));
   
   $("#resultCount").textContent=view.length+" styles shown";
@@ -774,7 +776,7 @@ const dlg=$("#dlg");let cur=0;
 function fill(i){
   cur=i;const s=STYLES[i];
   $("#dlgImg").src=IMG[s.img];$("#dlgImg").alt=`${s.name} example frame`;
-  $("#dlgNum").textContent=(s.mode==="clip"?"CLIP STYLE ":"EDIT STYLE ")+s.id;
+  $("#dlgNum").textContent=(s.kpop?"K-POP CLIP STYLE ":(s.mode==="clip"?"CLIP STYLE ":"EDIT STYLE "))+s.id;
   $("#dlgTitle").textContent=s.name;$("#dlgKey").textContent=s.key;$("#dlgDesc").textContent=s.line;
   $("#dlgSpec").innerHTML=`<dt>OUTPUT</dt><dd>1080×1920 · ${s.mode==="clip"?"30fps":"60fps"} · CRF 17</dd><dt>BEST FOR</dt><dd>${s.best}</dd>`;
 }
