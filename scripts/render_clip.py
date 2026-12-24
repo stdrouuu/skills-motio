@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Universal HD 1080x1920 30fps Vertical Clip Renderer for /motio (all 7 base styles).
+Universal HD 1080x1920 30fps Vertical Clip Renderer for /motio (all 10 base styles).
 
 Key features:
   - Strict HD output: Lanczos scaling, subtle unsharp on cropped panes, libx264 High@4.2 CRF 17.
@@ -32,6 +32,7 @@ FONT_MONT_EXBOLD = os.path.join(SKILL_ROOT, "resources", "fonts", "Montserrat-Ex
 FONT_MONT_BOLD = os.path.join(SKILL_ROOT, "resources", "fonts", "Montserrat-Bold.ttf")
 FONT_JAKARTA_EXBOLD = os.path.join(SKILL_ROOT, "resources", "fonts", "PlusJakartaSans-ExtraBold.ttf")
 FONT_JAKARTA_BOLD = os.path.join(SKILL_ROOT, "resources", "fonts", "PlusJakartaSans-Bold.ttf")
+FONT_POPPINS_BOLD = os.path.join(SKILL_ROOT, "resources", "fonts", "Poppins-Bold.ttf")
 DEFAULT_SFX_DIR = os.path.join(SKILL_ROOT, "resources", "sfx")
 DEFAULT_MEME_DIR = os.path.join(SKILL_ROOT, "resources", "memes")
 
@@ -69,6 +70,64 @@ def mont(size: int, weight: int = 900):
 def jakarta(size: int, weight: int = 800):
     p = FONT_JAKARTA_EXBOLD if weight >= 800 else FONT_JAKARTA_BOLD
     return ImageFont.truetype(p if os.path.exists(p) else FONT_TT, size)
+
+
+def poppins(size: int):
+    return ImageFont.truetype(FONT_POPPINS_BOLD if os.path.exists(FONT_POPPINS_BOLD) else FONT_TT, size)
+
+
+def draw_centered_caption(
+    img: Image.Image,
+    lines,
+    font,
+    y_center: int,
+    line_mult: float = 1.28,
+    stroke_w: int = 5,
+    shadow_blur: int = 8,
+    shadow_alpha: int = 165,
+    shadow_offset=(0, 3),
+) -> Image.Image:
+    """Render centered 1-2 line white caption with crisp outline and/or soft drop shadow."""
+    if not lines:
+        return img
+    tmp_d = ImageDraw.Draw(img)
+    line_gap = int(font.size * line_mult)
+    asc, desc = font.getmetrics()
+    total_h = (len(lines) - 1) * line_gap + (asc + desc)
+    y0 = int(y_center - total_h / 2)
+
+    if shadow_alpha > 0 and shadow_blur > 0:
+        sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        sd = ImageDraw.Draw(sh)
+        cy = y0
+        ox, oy = shadow_offset
+        for ln in lines:
+            tw = text_w(tmp_d, ln, font)
+            lx = (W - tw) // 2
+            sd.text(
+                (lx + ox, cy + oy),
+                ln,
+                font=font,
+                fill=(0, 0, 0, shadow_alpha),
+                stroke_width=max(2, stroke_w + 1),
+                stroke_fill=(0, 0, 0, shadow_alpha),
+            )
+            cy += line_gap
+        sh = sh.filter(ImageFilter.GaussianBlur(shadow_blur))
+        img = Image.alpha_composite(img, sh)
+
+    fg = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    fd = ImageDraw.Draw(fg)
+    cy = y0
+    for ln in lines:
+        tw = text_w(tmp_d, ln, font)
+        lx = (W - tw) // 2
+        if stroke_w > 0:
+            fd.text((lx, cy), ln, font=font, fill=(255, 255, 255, 255), stroke_width=stroke_w, stroke_fill=(0, 0, 0, 255))
+        else:
+            fd.text((lx, cy), ln, font=font, fill=(255, 255, 255, 255))
+        cy += line_gap
+    return Image.alpha_composite(img, fg)
 
 
 def text_w(draw: ImageDraw.ImageDraw, text: str, font) -> int:
@@ -326,8 +385,15 @@ def build_subtitle_track(work_dir: str, clip_id: str, phrases, total_dur: float,
     blank_path = os.path.join(sub_dir, "blank.png")
     Image.new("RGBA", (W, band_h), (0, 0, 0, 0)).save(blank_path)
 
-    use_caps = style_mode != "editorial_sentence"
-    font_fn = (lambda sz: mont(sz, 900)) if use_caps else (lambda sz: jakarta(sz, 800))
+    use_caps = style_mode == "montserrat_caps"
+    if style_mode == "editorial_sentence":
+        font_fn = lambda sz: jakarta(sz, 800)
+    elif style_mode == "tiktok_classic":
+        font_fn = lambda sz: tt(sz, 650)
+    elif style_mode == "poppins_clean":
+        font_fn = lambda sz: poppins(sz)
+    else:
+        font_fn = lambda sz: mont(sz, 900)
     font = font_fn(font_size)
     entries = []
     cur_t = 0.0
@@ -352,7 +418,7 @@ def build_subtitle_track(work_dir: str, clip_id: str, phrases, total_dur: float,
 
         x0 = (W - tot) // 2
         ty = (band_h - f_use.size) // 2
-        sw = max(8, stroke)
+        sw = max(4, stroke) if style_mode in ("tiktok_classic", "poppins_clean") else max(8, stroke)
 
         for wi, tok in enumerate(words_raw):
             st = max(cur_t, tok["s"])
@@ -563,6 +629,67 @@ def build_overlays(cfg: dict, wm_full, static_png: str, hook_png: str, wm_scale:
                 ov_hook = target_im
         ov_static = apply_wm_default(ov_static, wm_full, scale=wm_scale)
 
+    elif style == "08_square_quote":
+        # 1:1 square video (Y: 380..1460) in pure black 9:16 + TikTok Sans Bold outlined center quote
+        if hook_lines:
+            lines_08 = hook_lines[:2]
+            target_im = Image.new("RGBA", (W, H), (0, 0, 0, 0)) if hide_hook else ov_static
+            d08 = ImageDraw.Draw(target_im)
+            f08 = tt(52, 650)
+            for ln in lines_08:
+                while text_w(d08, ln, f08) > W - 120 and f08.size > 32:
+                    f08 = tt(f08.size - 2, 650)
+            target_im = draw_centered_caption(
+                target_im, lines_08, f08, y_center=int(cfg.get("caption_y", 1045)),
+                line_mult=1.24, stroke_w=5, shadow_blur=6, shadow_alpha=140, shadow_offset=(0, 3),
+            )
+            if hide_hook:
+                ov_hook = target_im
+            else:
+                ov_static = target_im
+        ov_static = apply_wm_default(ov_static, wm_full, scale=wm_scale)
+
+    elif style == "09_cinema_letterbox":
+        # Uncropped 16:9 video (Y: 656..1264) in pure black 9:16 + TikTok Sans Bold lower-in-frame caption
+        if hook_lines:
+            lines_09 = hook_lines[:2]
+            target_im = Image.new("RGBA", (W, H), (0, 0, 0, 0)) if hide_hook else ov_static
+            d09 = ImageDraw.Draw(target_im)
+            f09 = tt(50, 650)
+            for ln in lines_09:
+                while text_w(d09, ln, f09) > W - 130 and f09.size > 30:
+                    f09 = tt(f09.size - 2, 650)
+            target_im = draw_centered_caption(
+                target_im, lines_09, f09, y_center=int(cfg.get("caption_y", 1135)),
+                line_mult=1.24, stroke_w=5, shadow_blur=6, shadow_alpha=150, shadow_offset=(0, 3),
+            )
+            if hide_hook:
+                ov_hook = target_im
+            else:
+                ov_static = target_im
+        ov_static = apply_wm_default(ov_static, wm_full, scale=wm_scale)
+
+    elif style == "10_fullbleed_caption":
+        # Full-bleed 9:16 vertical + clean geometric Poppins Bold lower-mid caption with soft dark shadow
+        ov_static = draw_grad_band(ov_static, 1360, H, 0, 185, (0, 0, 0))
+        if hook_lines:
+            lines_10 = hook_lines[:2]
+            target_im = Image.new("RGBA", (W, H), (0, 0, 0, 0)) if hide_hook else ov_static
+            d10 = ImageDraw.Draw(target_im)
+            f10 = poppins(50)
+            for ln in lines_10:
+                while text_w(d10, ln, f10) > W - 140 and f10.size > 30:
+                    f10 = poppins(f10.size - 2)
+            target_im = draw_centered_caption(
+                target_im, lines_10, f10, y_center=int(cfg.get("caption_y", 1235)),
+                line_mult=1.26, stroke_w=1, shadow_blur=10, shadow_alpha=220, shadow_offset=(0, 4),
+            )
+            if hide_hook:
+                ov_hook = target_im
+            else:
+                ov_static = target_im
+        ov_static = apply_wm_default(ov_static, wm_full, scale=wm_scale)
+
     else:
         raise ValueError(f"Unsupported style: {style}")
 
@@ -656,13 +783,28 @@ def render_single(cfg: dict, defaults: dict):
             "07_deadpan_quote": 958,
         }.get(cfg["style"], 1000)
     else:
-        sub_y_default = {"01_story_card": 1170, "02_letterbox": 1295, "03_split_game_cam": 856, "06_classic_meme": 1225}.get(cfg["style"], 1255)
-    sub_style = "editorial_sentence" if cfg["style"] == "06_classic_meme" else "montserrat_caps"
+        sub_y_default = {
+            "01_story_card": 1170,
+            "02_letterbox": 1295,
+            "03_split_game_cam": 856,
+            "06_classic_meme": 1225,
+            "08_square_quote": 1290,
+            "09_cinema_letterbox": 1315,
+            "10_fullbleed_caption": 1365,
+        }.get(cfg["style"], 1255)
+    sub_style = {
+        "06_classic_meme": "editorial_sentence",
+        "08_square_quote": "tiktok_classic",
+        "09_cinema_letterbox": "tiktok_classic",
+        "10_fullbleed_caption": "poppins_clean",
+    }.get(cfg["style"], "montserrat_caps")
+    sub_default_size = 50 if sub_style in ("tiktok_classic", "poppins_clean") else (56 if sub_style == "editorial_sentence" else 60)
+    sub_default_stroke = 5 if sub_style == "tiktok_classic" else (4 if sub_style == "poppins_clean" else (8 if sub_style == "editorial_sentence" else 9))
     sub_concat, sub_y = build_subtitle_track(
         work_dir, cid, shifted_subs, total_dur,
         y_pos=int(cfg.get("sub_y", sub_y_default)),
-        font_size=int(cfg.get("sub_size", 56 if sub_style == "editorial_sentence" else 60)),
-        stroke=int(cfg.get("sub_stroke", 8 if sub_style == "editorial_sentence" else 9)),
+        font_size=int(cfg.get("sub_size", sub_default_size)),
+        stroke=int(cfg.get("sub_stroke", sub_default_stroke)),
         highlight_words=cfg.get("highlight_words"),
         style_mode=sub_style,
     )
@@ -936,6 +1078,27 @@ def render_single(cfg: dict, defaults: dict):
                 f"[vb]crop={cam_crop},scale=380:340:force_original_aspect_ratio=increase:flags=lanczos,crop=380:340,{sharp}[vcam];"
                 "[bg][vmain]overlay=0:0:eof_action=repeat[vtmp];[vtmp][vcam]overlay=590:1245:eof_action=repeat[vcomp]"
             )
+    elif st == "08_square_quote":
+        v_base = (
+            v_pre + f"color=c=black:s=1080x1920:r=30:d={d_str}[bg];"
+            f"[vraw]scale=1080:1080:force_original_aspect_ratio=increase:flags=lanczos,"
+            f"crop=1080:1080:(iw-1080)*{cx:.2f}:(ih-1080)*{cy:.2f},{sharp}[v1];"
+            "[bg][v1]overlay=0:380:eof_action=repeat[vcomp]"
+        )
+    elif st == "09_cinema_letterbox":
+        v_base = (
+            v_pre + f"color=c=black:s=1080x1920:r=30:d={d_str}[bg];"
+            "[vraw]scale=1080:608:force_original_aspect_ratio=decrease:flags=lanczos,"
+            "pad=1080:608:(ow-iw)/2:(oh-ih)/2:color=black[v1];"
+            "[bg][v1]overlay=0:656:eof_action=repeat[vcomp]"
+        )
+    elif st == "10_fullbleed_caption":
+        v_base = (
+            v_pre + f"color=c=black:s=1080x1920:r=30:d={d_str}[bg];"
+            f"[vraw]scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,"
+            f"crop=1080:1920:(iw-1080)*{cx:.2f}:(ih-1920)*{cy:.2f},{sharp}[v1];"
+            "[bg][v1]overlay=0:0:eof_action=repeat[vcomp]"
+        )
 
     # Layer order: video -> timed popups -> static overlay (headers + WM always on top!) -> hook card (Style 01) -> subtitles
     cur_v = "[vcomp]"
