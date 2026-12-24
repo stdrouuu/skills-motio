@@ -49,10 +49,11 @@ DEFAULT_HIGHLIGHTS = {
 }
 
 
-def tt(size: int, weight: int = 700):
+def tt(size: int, weight: int = 700, width: int = 100):
     f = ImageFont.truetype(FONT_TT, size)
     try:
-        f.set_variation_by_axes([100, 0, weight, 36])
+        # TikTokSans-VF axes order: [Optical size (12..36), Width (75..150), Weight (300..900), Slant (-6..0)]
+        f.set_variation_by_axes([36, max(75, min(150, width)), max(300, min(900, weight)), 0])
     except Exception:
         pass
     return f
@@ -389,7 +390,7 @@ def build_subtitle_track(work_dir: str, clip_id: str, phrases, total_dur: float,
     if style_mode == "editorial_sentence":
         font_fn = lambda sz: jakarta(sz, 800)
     elif style_mode == "tiktok_classic":
-        font_fn = lambda sz: tt(sz, 650)
+        font_fn = lambda sz: tt(sz, 600)
     elif style_mode == "poppins_clean":
         font_fn = lambda sz: poppins(sz)
     else:
@@ -635,13 +636,13 @@ def build_overlays(cfg: dict, wm_full, static_png: str, hook_png: str, wm_scale:
             lines_08 = hook_lines[:2]
             target_im = Image.new("RGBA", (W, H), (0, 0, 0, 0)) if hide_hook else ov_static
             d08 = ImageDraw.Draw(target_im)
-            f08 = tt(52, 650)
+            f08 = tt(48, 600)
             for ln in lines_08:
-                while text_w(d08, ln, f08) > W - 120 and f08.size > 32:
-                    f08 = tt(f08.size - 2, 650)
+                while text_w(d08, ln, f08) > W - 120 and f08.size > 30:
+                    f08 = tt(f08.size - 2, 600)
             target_im = draw_centered_caption(
                 target_im, lines_08, f08, y_center=int(cfg.get("caption_y", 1045)),
-                line_mult=1.24, stroke_w=5, shadow_blur=6, shadow_alpha=140, shadow_offset=(0, 3),
+                line_mult=1.22, stroke_w=4, shadow_blur=5, shadow_alpha=125, shadow_offset=(0, 2),
             )
             if hide_hook:
                 ov_hook = target_im
@@ -655,13 +656,13 @@ def build_overlays(cfg: dict, wm_full, static_png: str, hook_png: str, wm_scale:
             lines_09 = hook_lines[:2]
             target_im = Image.new("RGBA", (W, H), (0, 0, 0, 0)) if hide_hook else ov_static
             d09 = ImageDraw.Draw(target_im)
-            f09 = tt(50, 650)
+            f09 = tt(46, 600)
             for ln in lines_09:
-                while text_w(d09, ln, f09) > W - 130 and f09.size > 30:
-                    f09 = tt(f09.size - 2, 650)
+                while text_w(d09, ln, f09) > W - 130 and f09.size > 28:
+                    f09 = tt(f09.size - 2, 600)
             target_im = draw_centered_caption(
                 target_im, lines_09, f09, y_center=int(cfg.get("caption_y", 1135)),
-                line_mult=1.24, stroke_w=5, shadow_blur=6, shadow_alpha=150, shadow_offset=(0, 3),
+                line_mult=1.22, stroke_w=4, shadow_blur=5, shadow_alpha=130, shadow_offset=(0, 2),
             )
             if hide_hook:
                 ov_hook = target_im
@@ -799,7 +800,7 @@ def render_single(cfg: dict, defaults: dict):
         "10_fullbleed_caption": "poppins_clean",
     }.get(cfg["style"], "montserrat_caps")
     sub_default_size = 50 if sub_style in ("tiktok_classic", "poppins_clean") else (56 if sub_style == "editorial_sentence" else 60)
-    sub_default_stroke = 5 if sub_style == "tiktok_classic" else (4 if sub_style == "poppins_clean" else (8 if sub_style == "editorial_sentence" else 9))
+    sub_default_stroke = 4 if sub_style in ("tiktok_classic", "poppins_clean") else (8 if sub_style == "editorial_sentence" else 9)
     sub_concat, sub_y = build_subtitle_track(
         work_dir, cid, shifted_subs, total_dur,
         y_pos=int(cfg.get("sub_y", sub_y_default)),
