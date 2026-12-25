@@ -9,5 +9,6 @@ final-videos/
 *.mkv
 *.mov
 *.vtt
+*.html
 .DS_Store
 Thumbs.db
